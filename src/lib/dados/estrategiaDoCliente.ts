@@ -25,6 +25,7 @@ import {
   type LinhaDaClinica,
   type ProcedimentoDoCatalogo,
 } from "@/lib/dados/fichaDaEstrategia";
+import { LISTA_DE_CLIENTES_DE_TESTE } from "@/lib/clientesDeTeste";
 
 export type { ClienteDoSeletor, FichaDaEstrategia, ProcedimentoDoCatalogo };
 
@@ -91,6 +92,7 @@ export async function carregarEstrategiaDoCliente(
   const respostaDosClientes = await supabase
     .from("clinicas")
     .select(CAMPOS_DA_FICHA)
+    .not("id", "in", LISTA_DE_CLIENTES_DE_TESTE)
     .order("nome", { ascending: true })
     .limit(TETO_DE_LINHAS);
 

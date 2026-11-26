@@ -28,6 +28,10 @@ export {
   tiposDeProfissional,
   type TipoDeProfissional,
 } from "@/lib/dados/tiposDeProfissional";
+import {
+  LISTA_DE_CLIENTES_DE_TESTE,
+  ehClienteDeTeste,
+} from "@/lib/clientesDeTeste";
 
 /**
  * Um procedimento, do jeito que a tela precisa mostrar.
@@ -339,6 +343,7 @@ export async function carregarProfissionais(): Promise<DadosDosProfissionais> {
     supabase
       .from("clinicas")
       .select(COLUNAS_DO_CLIENTE)
+      .not("id", "in", LISTA_DE_CLIENTES_DE_TESTE)
       .order("nome", { ascending: true })
       .limit(TETO_DE_LINHAS),
     supabase
@@ -387,17 +392,26 @@ export async function carregarProfissionais(): Promise<DadosDosProfissionais> {
     clientesCrus.map((c) => [c.id, nomeOu(c.nome, "Cliente sem nome")]),
   );
 
-  const unidades: UnidadeDoCadastro[] = (
-    (respostaUnidades.data ?? []) as LinhaUnidade[]
-  ).map((linha) => ({
-    id: linha.id,
-    nome: nomeOu(linha.nome, "Unidade sem nome"),
-    endereco: (linha.endereco ?? "").trim(),
-    cidade: (linha.cidade ?? "").trim(),
-    ativa: linha.ativa,
-    clienteId: linha.clinica_id,
-    clienteNome: nomesDeCliente.get(linha.clinica_id) ?? "Cliente removido",
-  }));
+  // As unidades dos clientes de teste são lidas, mas não entram na tela. Elas
+  // ficam separadas aqui para reconhecer, logo abaixo, quem atende só nelas.
+  const todasAsUnidades = (respostaUnidades.data ?? []) as LinhaUnidade[];
+  const unidadesDeTeste = new Set(
+    todasAsUnidades
+      .filter((linha) => ehClienteDeTeste(linha.clinica_id))
+      .map((linha) => linha.id),
+  );
+
+  const unidades: UnidadeDoCadastro[] = todasAsUnidades
+    .filter((linha) => !unidadesDeTeste.has(linha.id))
+    .map((linha) => ({
+      id: linha.id,
+      nome: nomeOu(linha.nome, "Unidade sem nome"),
+      endereco: (linha.endereco ?? "").trim(),
+      cidade: (linha.cidade ?? "").trim(),
+      ativa: linha.ativa,
+      clienteId: linha.clinica_id,
+      clienteNome: nomesDeCliente.get(linha.clinica_id) ?? "Cliente removido",
+    }));
 
   const unidadePorId = new Map(unidades.map((u) => [u.id, u]));
 
@@ -425,43 +439,55 @@ export async function carregarProfissionais(): Promise<DadosDosProfissionais> {
     (v) => v.profissional_id,
   );
 
+  // Profissional de cliente de teste: tem vínculo, e todos são com unidades de
+  // teste. Quem não tem vínculo nenhum continua aparecendo, como antes.
+  const ehProfissionalDeTeste = (id: number) => {
+    const vinculos = unidadesPorProfissional.get(id) ?? [];
+    return (
+      vinculos.length > 0 &&
+      vinculos.every((v) => unidadesDeTeste.has(v.unidade_id as number))
+    );
+  };
+
   const profissionais: ProfissionalCadastrado[] = (
     (respostaProfissionais.data ?? []) as LinhaProfissional[]
-  ).map((linha) => {
-    // Os vínculos de unidade desta pessoa, guardados antes de virarem unidades:
-    // o horário mora no vínculo, e a unidade sozinha não o carrega.
-    const vinculosDele = (unidadesPorProfissional.get(linha.id) ?? []).filter(
-      (v) => unidadePorId.has(v.unidade_id as number),
-    );
-    const unidadesDele = vinculosDele
-      .map((v) => unidadePorId.get(v.unidade_id as number))
-      .filter((u): u is UnidadeDoCadastro => u !== undefined);
+  )
+    .filter((linha) => !ehProfissionalDeTeste(linha.id))
+    .map((linha) => {
+      // Os vínculos de unidade desta pessoa, guardados antes de virarem unidades:
+      // o horário mora no vínculo, e a unidade sozinha não o carrega.
+      const vinculosDele = (unidadesPorProfissional.get(linha.id) ?? []).filter(
+        (v) => unidadePorId.has(v.unidade_id as number),
+      );
+      const unidadesDele = vinculosDele
+        .map((v) => unidadePorId.get(v.unidade_id as number))
+        .filter((u): u is UnidadeDoCadastro => u !== undefined);
 
-    return {
-      id: linha.id,
-      nome: nomeOu(linha.nome, "Sem nome"),
-      nomeExibicao: (linha.nome_exibicao ?? "").trim(),
-      especialidadePrincipal: (linha.especialidade_principal ?? "").trim(),
-      procedimentoOutro: (linha.procedimento_outro ?? "").trim(),
-      tipo: nomeOu(linha.tipo, "Área não informada"),
-      registro: (linha.registro ?? "").trim(),
-      ativo: linha.ativo,
-      // De qual cliente a pessoa é: sai da unidade onde ela atende. Quem tem
-      // mais de uma unidade tem todas do mesmo cliente, então a primeira
-      // responde.
-      clienteId: unidadesDele[0]?.clienteId ?? null,
-      especialidades: (especialidadesPorProfissional.get(linha.id) ?? [])
-        .map((v) => especialidadePorId.get(v.especialidade_id as number))
-        .filter((e): e is EspecialidadeDoCadastro => e !== undefined),
-      unidades: unidadesDele,
-      horarios: vinculosDele.map((v) => ({
-        unidadeId: v.unidade_id as number,
-        dias: [...(v.dias_semana ?? [])].sort((a, b) => a - b),
-        inicio: horaCurta(v.hora_inicio),
-        fim: horaCurta(v.hora_fim),
-      })),
-    };
-  });
+      return {
+        id: linha.id,
+        nome: nomeOu(linha.nome, "Sem nome"),
+        nomeExibicao: (linha.nome_exibicao ?? "").trim(),
+        especialidadePrincipal: (linha.especialidade_principal ?? "").trim(),
+        procedimentoOutro: (linha.procedimento_outro ?? "").trim(),
+        tipo: nomeOu(linha.tipo, "Área não informada"),
+        registro: (linha.registro ?? "").trim(),
+        ativo: linha.ativo,
+        // De qual cliente a pessoa é: sai da unidade onde ela atende. Quem tem
+        // mais de uma unidade tem todas do mesmo cliente, então a primeira
+        // responde.
+        clienteId: unidadesDele[0]?.clienteId ?? null,
+        especialidades: (especialidadesPorProfissional.get(linha.id) ?? [])
+          .map((v) => especialidadePorId.get(v.especialidade_id as number))
+          .filter((e): e is EspecialidadeDoCadastro => e !== undefined),
+        unidades: unidadesDele,
+        horarios: vinculosDele.map((v) => ({
+          unidadeId: v.unidade_id as number,
+          dias: [...(v.dias_semana ?? [])].sort((a, b) => a - b),
+          inicio: horaCurta(v.hora_inicio),
+          fim: horaCurta(v.hora_fim),
+        })),
+      };
+    });
 
   const clientes: ClienteDoCadastro[] = clientesCrus.map((linha) => ({
     id: linha.id,

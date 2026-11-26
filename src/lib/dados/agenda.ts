@@ -22,6 +22,7 @@ import {
 } from "@/lib/dados/profissionais";
 import { etapasComAgenda } from "@/data/agenda";
 import { canaisDeFechamento, type CanalDeFechamento } from "@/lib/acoes/consultaDoFormulario";
+import { LISTA_DE_CLIENTES_DE_TESTE } from "@/lib/clientesDeTeste";
 
 /** Os desfechos que uma consulta marcada pode ter. */
 export type StatusDaConsulta =
@@ -227,7 +228,10 @@ export async function carregarAgenda(): Promise<DadosDaAgenda> {
       .limit(TETO_DE_LINHAS),
     // Quais clientes têm Google Agenda conectada: é isso que troca o texto do
     // aviso de sincronização, cliente por cliente.
-    supabase.from("clinicas").select("id, google_calendar_id"),
+    supabase
+      .from("clinicas")
+      .select("id, google_calendar_id")
+      .not("id", "in", LISTA_DE_CLIENTES_DE_TESTE),
   ]);
 
   if (cadastro.falha) return { ...SEM_DADOS, falha: cadastro.falha };
