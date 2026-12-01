@@ -48,6 +48,7 @@ import {
   canaisDeFechamento,
   type CanalDeFechamento,
 } from "@/lib/acoes/consultaDoFormulario";
+import { LISTA_DE_CLIENTES_DE_TESTE } from "@/lib/clientesDeTeste";
 
 /** Ver o mesmo raciocínio em `dados/funil.ts`. */
 const TETO_DE_LINHAS = 1000;
@@ -829,6 +830,7 @@ export async function carregarVisaoGeral(
     supabase
       .from("unidades")
       .select("id, clinica_id")
+      .not("clinica_id", "in", LISTA_DE_CLIENTES_DE_TESTE)
       .order("id", { ascending: true })
       .limit(TETO_DE_LINHAS),
     // Todos os clientes, inclusive os pausados, e pelo mesmo motivo de
@@ -840,6 +842,7 @@ export async function carregarVisaoGeral(
     supabase
       .from("clinicas")
       .select("id, nome, ativa")
+      .not("id", "in", LISTA_DE_CLIENTES_DE_TESTE)
       .order("nome")
       .limit(TETO_DE_LINHAS),
     // Quantos leads estão sem cliente, para o aviso. Contagem no banco, sem

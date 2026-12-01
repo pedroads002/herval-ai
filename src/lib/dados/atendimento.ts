@@ -37,6 +37,7 @@ import {
   type LinhaDaClinica,
   type LinhaDaFaixaDeValor,
 } from "@/lib/dados/fichaDaEstrategia";
+import { LISTA_DE_CLIENTES_DE_TESTE } from "@/lib/clientesDeTeste";
 
 /**
  * Um lead da tela de Atendimento.
@@ -325,7 +326,10 @@ export async function carregarAtendimento(): Promise<DadosDoAtendimento> {
         .from("notas")
         .select("id, lead_id, autor_nome, texto, criado_em")
         .order("criado_em", { ascending: false }),
-      supabase.from("clinicas").select("id, nome"),
+      supabase
+        .from("clinicas")
+        .select("id, nome")
+        .not("id", "in", LISTA_DE_CLIENTES_DE_TESTE),
     ]);
 
   // Leads e mensagens são a tela. Se qualquer uma das duas falhar, é melhor

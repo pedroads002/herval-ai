@@ -23,6 +23,7 @@ import {
   type OpcaoSimples,
   type PacienteDaLista,
 } from "@/lib/dados/linhaDePaciente";
+import { LISTA_DE_CLIENTES_DE_TESTE } from "@/lib/clientesDeTeste";
 
 export type FiltrosDePacientes = {
   /** Só a Herval escolhe. Para cliente, é sempre a própria clínica. */
@@ -173,7 +174,11 @@ export async function carregarPacientes(
         .range(inicio, inicio + PACIENTES_POR_PAGINA - 1),
       contagem,
       vendas,
-      supabase.from("clinicas").select("id, nome").limit(1000),
+      supabase
+        .from("clinicas")
+        .select("id, nome")
+        .not("id", "in", LISTA_DE_CLIENTES_DE_TESTE)
+        .limit(1000),
       supabase
         .from("especialidades")
         .select("id, nome")

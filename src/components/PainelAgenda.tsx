@@ -212,7 +212,9 @@ export default function PainelAgenda({
     );
     return leads.filter(
       (lead) =>
-        lead.etapa !== "Comparecimento" && !comConsultaAberta.has(lead.id),
+        lead.etapa !== "Comparecimento" &&
+        lead.etapa !== "Reagendamento" &&
+        !comConsultaAberta.has(lead.id),
     );
   }, [leads, consultas]);
 
@@ -484,8 +486,7 @@ export default function PainelAgenda({
             {itensVisiveis.length}
           </span>{" "}
           {itensVisiveis.length === 1 ? "consulta" : "consultas"} no período ·{" "}
-          {leads.length} leads em Agendamento, Reagendamento ou Comparecimento
-          no Funil
+          {leads.length} leads em Agendamento ou Comparecimento no Funil
           {semHorario.length > 0 && ` · ${semHorario.length} sem horário`}
         </p>
       </div>

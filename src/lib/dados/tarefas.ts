@@ -24,6 +24,7 @@ import { supabaseConfigurado } from "@/lib/supabase/config";
 import type { OpcaoDeLead, Tarefa } from "@/data/tarefas";
 import type { LinhaDeLead } from "@/lib/dados/linhaDoFunil";
 import { montarTarefa, type LinhaDeTarefa } from "@/lib/dados/linhaDeTarefa";
+import { LISTA_DE_CLIENTES_DE_TESTE } from "@/lib/clientesDeTeste";
 
 export type DadosDaFila = {
   tarefas: Tarefa[];
@@ -77,7 +78,11 @@ export async function carregarFilaDeTarefas(): Promise<DadosDaFila> {
         .order("criado_em", { ascending: false })
         .limit(TETO_DE_LINHAS),
       supabase.from("leads").select(CAMPOS_DO_LEAD).limit(TETO_DE_LINHAS),
-      supabase.from("clinicas").select("id, nome").limit(TETO_DE_LINHAS),
+      supabase
+        .from("clinicas")
+        .select("id, nome")
+        .not("id", "in", LISTA_DE_CLIENTES_DE_TESTE)
+        .limit(TETO_DE_LINHAS),
     ]);
 
   const erro =

@@ -30,6 +30,7 @@ import {
   type UnidadeDeEspera,
 } from "@/data/templates";
 import type { ClinicaDaLista } from "@/lib/dados/visaoGeral";
+import { LISTA_DE_CLIENTES_DE_TESTE } from "@/lib/clientesDeTeste";
 
 /** Ver o mesmo raciocínio em `dados/agenda.ts`. */
 const TETO_DE_LINHAS = 1000;
@@ -124,6 +125,7 @@ export async function carregarTemplates(
     supabase
       .from("clinicas")
       .select("id, nome, ativa")
+      .not("id", "in", LISTA_DE_CLIENTES_DE_TESTE)
       .order("nome", { ascending: true })
       .limit(TETO_DE_LINHAS),
     // Só as ativas: categoria desativada é momento de fluxo que saiu do ar, e

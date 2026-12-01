@@ -33,6 +33,7 @@ import {
   type LeadDoFunil,
   type LinhaDeLead,
 } from "@/lib/dados/linhaDoFunil";
+import { LISTA_DE_CLIENTES_DE_TESTE } from "@/lib/clientesDeTeste";
 
 export type { LeadDoFunil, ClienteDoFunil };
 
@@ -87,7 +88,11 @@ export async function carregarFunil(): Promise<DadosDoFunil> {
         .select("lead_id")
         .eq("status", "Faltou")
         .limit(TETO_DE_LINHAS),
-      supabase.from("clinicas").select("id, nome").limit(TETO_DE_LINHAS),
+      supabase
+        .from("clinicas")
+        .select("id, nome")
+        .not("id", "in", LISTA_DE_CLIENTES_DE_TESTE)
+        .limit(TETO_DE_LINHAS),
       // O valor vendido de cada card. Sem teto de 1000: uma clínica com muitas
       // vendas não pode ter o total cortado em silêncio.
       supabase.from("vendas").select("lead_id, valor").limit(20000),

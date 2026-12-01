@@ -41,6 +41,7 @@ import {
 } from "@/lib/relatorios/doBanco";
 import type { LinhaDeEventoDeEtapaDoBanco } from "@/lib/relatorios/historicoDoBanco";
 import { lerQuemRespondeu } from "@/lib/dados/respostas";
+import { LISTA_DE_CLIENTES_DE_TESTE } from "@/lib/clientesDeTeste";
 
 export type DadosDosRelatorios = {
   leads: LinhaDeLeadDoBanco[];
@@ -178,6 +179,7 @@ export async function carregarRelatorios(): Promise<DadosDosRelatorios> {
     supabase
       .from("unidades")
       .select("id, clinica_id")
+      .not("clinica_id", "in", LISTA_DE_CLIENTES_DE_TESTE)
       .order("id", { ascending: true })
       .limit(TETO_DE_LINHAS),
     // Todos os clientes, inclusive os pausados: a tela já mostra "(pausada)"
@@ -185,6 +187,7 @@ export async function carregarRelatorios(): Promise<DadosDosRelatorios> {
     supabase
       .from("clinicas")
       .select("id, nome, ativa")
+      .not("id", "in", LISTA_DE_CLIENTES_DE_TESTE)
       .order("nome", { ascending: true })
       .limit(TETO_DE_LINHAS),
     // Quantos leads estão sem cliente, só para o aviso. A tela já os deixava de
