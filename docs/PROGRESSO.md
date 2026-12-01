@@ -1,0 +1,138 @@
+# Progresso do projeto
+
+Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
+commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
+diário (mais recente primeiro).
+
+_Última atualização: 2026-12-01 (criação do documento, reconstruído a partir do
+histórico do git e dos docs; a tabela de pendências do n8n **não foi
+reconferida ao vivo**, veja a seção 2)._
+
+---
+
+## 1. Estado atual
+
+- **Branch de trabalho:** `claude/great-dijkstra-fy7mch`, em dia com `main`.
+  Último PR mesclado: [#89](https://github.com/pedroads002/herval-ai/pull/89)
+  (esconder clientes de teste). Fluxo: branch `feat/…` ou `fix/…` → PR → `main`.
+- **Nada em andamento** no repositório. Sem TODO/FIXME no código.
+- **Painel:** em produção na Vercel, com login real (Supabase), isolamento por
+  clínica (RLS) e as telas listadas no `README.md`.
+- **Foco das últimas semanas (nov/2026):** coerência das métricas do painel e a
+  seção Pacientes. Regras de contagem hoje vigentes:
+  - **Outros Contatos** não conta como lead qualificado nem entra nas bases de
+    Recebidos, Atendimento e Pacientes (voltaram a aparecer na *lista* do
+    Atendimento e de Pacientes, mas fora das contas). "Qualificado" começa em F1.
+  - **Comparecimento** é medido pela **data da consulta**, na Visão Geral e nos
+    Relatórios.
+  - **No-show = falta + cancelamento**, calculado por complemento do show-rate,
+    com a mesma base; consulta sem baixa fica fora das taxas e gera alerta.
+  - **Fila de Atendimento:** tempo de resposta vai da chegada até o **primeiro
+    contato** (também detectado pela etapa); primeira faixa de espera = 10 min.
+  - Visão Geral e Relatórios usam a **mesma lista de períodos**.
+  - **Clientes de teste** (ids 18 e 28) ficam fora do painel
+    (`src/lib/clientesDeTeste.ts`).
+
+## 2. Pendências
+
+### Cérebro da IA / n8n (origem: `docs/cerebro-ia-queries-e-prompt.md`)
+
+Estado conforme os docs de set–out/2026. **Confirmar no n8n, na Vercel e no
+Supabase antes de agir**, pois podem já ter sido resolvidas fora do repositório.
+
+| # | Pendência | Detalhe | Onde |
+| - | --------- | ------- | ---- |
+| 1 | **Envio manual do CRC não está ligado** | Criar a credencial Header Auth `Painel Helô - envio manual` no n8n (o nó já a referencia, vazia); preencher `N8N_ENVIO_URL` e `N8N_ENVIO_TOKEN` no `.env.local` **e na Vercel**; ativar o workflow `Helô - Envio manual do CRC`. Sem isso a tela avisa "envio não configurado". | §13 |
+| 2 | **Áudio e imagem sem credencial OpenAI** | `OpenAI5` (transcrição) e `OpenAI` (descrição de imagem) sem credencial. O texto foi salvo trocando `Split de mensagens1` para Anthropic, mas a Anthropic não transcreve áudio. | §15 |
+| 3 | **Campo do CTWA** (clique em anúncio) | Pendente de um payload real de um clique em anúncio. | docs |
+| 4 | **Testes do workflow nunca rodaram** | Os sete testes (§12) não rodaram: o `test_workflow` do n8n fixa todo nó com credencial. `Claude outputs/payloads_teste_whatsapp_helo.json` tem os payloads. | §12 |
+| 5 | **Janela do buffer de rajada de 1 s** | Anotada como "provavelmente curta demais". | §11 |
+
+### Painel e dívida técnica
+
+| Pendência | Detalhe |
+| --------- | ------- |
+| **Menu lateral estoura no celular?** | `docs/entrega-area-de-atendimento.md` diz que a barra era `fixed w-56` sem recolher. O commit `899de30` (04/11) fez "menu lateral em gaveta" no celular, então **provavelmente já foi resolvido** — conferir e remover da lista. |
+| `preview_start` pelo nome da configuração | Segue quebrado, sem relação com o código (os testes sobem o servidor pelo terminal). |
+| `src/data/` | Nasceu como dados fixos do protótipo. Muitos componentes ainda importam de lá; falta conferir o que é só tipo/catálogo (ok) e o que é dado de exemplo ainda exibido (a migrar para `src/lib/dados/`). |
+| Migrations manuais | `supabase/*.sql` são rodadas à mão no SQL Editor; não há registro de quais já foram aplicadas em produção. Considerar um índice aqui. |
+| Testes | As 175 invariantes da Área de Atendimento foram rodadas na época, mas **não há suíte de testes no `package.json`** (só `lint`). |
+
+## 3. Diário de entregas (mais recente primeiro)
+
+Datas = commit no git. PRs a partir do #78 citados quando conhecidos.
+
+### Dezembro/2026
+- **01/12** — Agenda: *Reagendamento* sai de "Aguardando horário". (`6c540ec`)
+- **26/11** — Clientes de teste (18 e 28) escondidos do painel. (`542ded6`, PR #89)
+
+### Novembro/2026 — semana 24–25 (Pacientes e métricas)
+- **25/11** — Indicador de agendamento sobre **quem respondeu**. (`fa47092`, PR #88)
+- **24/11** — Outros Contatos voltam à lista do Atendimento e de Pacientes (fora
+  das contas); Atendimento sem Outros Contatos e mensagens lidas em páginas.
+  (PR #87)
+- **24/11** — Pacientes: filtro *Venda Perdida*; no-show só até hoje. (PR #86)
+- **24/11** — Relatórios: rótulos de Follow e de não qualificados dizem o que
+  contam; correção de aspas que quebravam o JSX.
+- **24/11** — **Comparecimento pela data da consulta** na Visão Geral e nos
+  Relatórios. (PR #85)
+- **24/11** — **Seção Pacientes**: lista, filtros, ações em lote e menu por
+  paciente. (`f24d8e1`, PR #84)
+- **24/11** — Atendimento: trocar a etapa do lead pelo selo do cabeçalho. (PR #83)
+- **24/11** — **Vendas do lead**: valor pago, procedimento e data no Funil e no
+  Atendimento. (PR #82)
+- **24/11** — Relatórios leem todas as mudanças de etapa; Visão Geral: cancelada
+  fora de "sem baixa". (PR #81)
+
+### Novembro/2026 — semana 17–19 (Fila de Tarefas e métricas)
+- **19/11** — **Fila de Tarefas liberada para o cliente**, recortada pela própria
+  clínica.
+- **18/11** — Fila: avisos por lead respeitam o filtro de clínica (PR #80); cores
+  da distribuição em três níveis (PR #79); correção retroativa fica sem tempo
+  medido (PR #78).
+- **17/11** — Rodada de ajustes de métrica: Leads Recebidos sem Outros Contatos;
+  no-show por complemento do show-rate; Fila conta contato pela etapa; alerta de
+  Reagendamento sem baixa e base ao lado de cada taxa; no-show = falta +
+  cancelamento; mesma lista de períodos; Qualificado começa em F1; Fila com
+  primeira faixa de 10 min e tempo até o primeiro contato; Relatórios contam
+  todo lead e campanha vira coluna.
+- **14/11** — Fila de Tarefas: alerta humano pode ser marcado como feito.
+
+### Novembro/2026 — semanas 03–11 (Atendimento, templates, celular)
+- **10–11/11** — Atendimento com filtro de cliente (lista todas as clínicas).
+- **05–06/11** — **Templates de WhatsApp** lendo e gravando no banco (editar
+  bolha apaga o arquivo órfão; espera das bolhas com valor e unidade; modo
+  leitura na conta do cliente). Cliente individual escolhe unidade e horário de
+  quem atende. Lead sem cliente fica fora da conta.
+- **04/11** — **Painel no celular**: viewport, menu lateral em gaveta, tabelas
+  viram cartões abaixo de 768 px, Funil com rolagem com encaixe, `dvh`. Fluxo de
+  **recuperação de senha**. Visão Geral: consulta sem baixa fora das taxas.
+- **01–02/11** — **Google Agenda**: horários ocupados na grade da Agenda;
+  correção de vazamento de agenda entre clínicas; fim da consulta vem da
+  duração da especialidade.
+
+### Outubro/2026
+- **22/10** — Templates: mensagem honesta de tela pendente; Integrações deixa de
+  mostrar "Conectado" falso.
+- **20/10** — Quebra de Objeções: sai a coluna "Usos" (número inventado).
+
+### Antes (setembro–outubro/2026, ver docs)
+- **Área de Atendimento** em 6 fases, 175 invariantes (`docs/entrega-area-de-atendimento.md`,
+  PR #13): conversa lead↔Helô, ligações e notas, ficha por clínica, tela de 3
+  colunas e 4 abas, régua das 6 tentativas, Fila de Atendimento.
+- **Cérebro da IA / n8n**: workflow `Helô - base`, travas, pausa da IA por lead,
+  envio manual do CRC (código pronto, ligação pendente), áudio/imagem
+  (`docs/cerebro-ia-queries-e-prompt.md`, §1–15).
+- **Base**: login Supabase, perfis, convites, cadastro de clientes, permissões
+  por tela, isolamento por clínica (RLS).
+
+---
+
+## Como manter este arquivo
+
+1. Terminou uma tarefa → acrescente uma linha no diário (data, o que mudou, hash
+   ou PR) **no mesmo commit** da tarefa.
+2. Resolveu uma pendência → tire-a da seção 2 e registre no diário.
+3. Descobriu algo novo que ficou por fazer → coloque na seção 2.
+4. Mudou uma regra de métrica → atualize a lista "regras vigentes" da seção 1.
+5. Atualize a data de "Última atualização" no topo.
