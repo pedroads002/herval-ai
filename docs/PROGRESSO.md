@@ -42,11 +42,11 @@ Supabase antes de agir**, pois podem já ter sido resolvidas fora do repositóri
 
 | # | Pendência | Detalhe | Onde |
 | - | --------- | ------- | ---- |
+| 0 | **URGENTE: reconectar a credencial Google Calendar no n8n** | Vencida desde ~24/11. Sem isso a Helô não agenda, não consulta horários livres e a Agenda do painel não recebe os ocupados. Depois: conferir um agendamento de ponta a ponta e **retomar os 10 leads** que ficaram no meio (ex.: 551, 493, 526). Sugestão pendente: alertar o CRC quando a agenda falhar (hoje falha em silêncio) e travar a repetição do roteiro de erro no prompt. | n8n |
 | 1 | **Envio manual do CRC** (workflow já aparece **ativo** no n8n em 01/12; conferir só credencial e variáveis) | Criar a credencial Header Auth `Painel Helô - envio manual` no n8n (o nó já a referencia, vazia); preencher `N8N_ENVIO_URL` e `N8N_ENVIO_TOKEN` no `.env.local` **e na Vercel**; ativar o workflow `Helô - Envio manual do CRC`. Sem isso a tela avisa "envio não configurado". | §13 |
 | 2 | **Áudio e imagem sem credencial OpenAI** | `OpenAI5` (transcrição) e `OpenAI` (descrição de imagem) sem credencial. O texto foi salvo trocando `Split de mensagens1` para Anthropic, mas a Anthropic não transcreve áudio. | §15 |
 | 3 | **Campo do CTWA** (clique em anúncio) | Pendente de um payload real de um clique em anúncio. | docs |
 | 4 | **Testes do workflow nunca rodaram** | Os sete testes (§12) não rodaram: o `test_workflow` do n8n fixa todo nó com credencial. `Claude outputs/payloads_teste_whatsapp_helo.json` tem os payloads. | §12 |
-| 6 | **Template `agendamento_confirmacao` só existe para a clínica 39** | Nas demais, se não houver template ativo, o sub-workflow cai no fallback (`Resposta para a IA`) e a confirmação não leva endereço/link garantidos. Cadastrar o template nas outras clínicas. | banco |
 | 5 | **Janela do buffer de rajada de 1 s** | Anotada como "provavelmente curta demais". | §11 |
 
 ### Painel e dívida técnica
@@ -64,19 +64,23 @@ Supabase antes de agir**, pois podem já ter sido resolvidas fora do repositóri
 Datas = commit no git. PRs a partir do #78 citados quando conhecidos.
 
 ### Dezembro/2026
-- **01/12** — **Helô: escolha do lead fecha o agendamento sem pergunta extra** (n8n,
-  `Helô - base`, prompt do `Supervisor1`; sem mudança neste repositório). A regra
-  antiga mandava confirmar dia/hora por extenso e perguntar "encaixa na rotina?"
-  *depois* da escolha. Agora a pergunta de encaixe vai **junto da oferta** (máx. 2
-  opções) e, escolhida uma, a Helô chama a agenda na hora, sem mensagem antes. A
-  confirmação (data/hora, endereço, link do Maps) sai só pelo template
-  `agendamento_confirmacao`, depois que Google Agenda e banco aceitaram. Mover para
-  *Agendamento*, registrar no Google/painel/banco e `fechado_por = 'IA'` já eram
-  feitos pelo sub-workflow `Helô - Agenda (Google Calendar)`. Publicado como versão
-  `bc75664a…`; **para reverter, restaurar a versão `7703ae1a-4114-438b-8ddb-dc0241f6e5e7`**.
-  Ainda **não validado com lead real** — acompanhar as próximas conversas.
-- **01/12** — Agenda: *Reagendamento* sai de "Aguardando horário". (`6c540ec`)
-- **26/11** — Clientes de teste (18 e 28) escondidos do painel. (`542ded6`, PR #89)
+- **01/12** — **Helô enrolando depois da escolha do lead: causa raiz = credencial do
+  Google Agenda vencida** (n8n, credencial `Google Calendar account`, "needs to be
+  reconnected"). Desde ~24/11 **toda** chamada do sub-workflow `Helô - Agenda (Google
+  Calendar)` falha ao consultar horários, então a Helô não fechou nenhum agendamento
+  (0 de 7 no período; último por IA em 23/11) e, caindo no roteiro de "veio erro",
+  repetiu "só para eu deixar tudo certinho… correto?" (10 leads, 30 mensagens, ex.: lead
+  551 em 01/12). `Helô - Espelho da agenda (ocupados)` falha pelo mesmo motivo a cada
+  10 min, então a Agenda do painel também está sem os horários ocupados. **Ação do dono:
+  reconectar a credencial no n8n (Credentials → Google Calendar account → Reconnect).**
+  Não corrigível por código/MCP: exige o login Google. Ver pendência 0.
+- **01/12** — Prompt do `Supervisor1` (n8n): a pergunta de encaixe na rotina passou a ir
+  **junto da oferta**; escolhida uma opção, a Helô chama a agenda na hora, sem mensagem
+  antes. Correção secundária (a regra antiga também gerava dupla confirmação). Publicada
+  como versão `bc75664a…`; para reverter, restaurar `7703ae1a-4114-438b-8ddb-dc0241f6e5e7`.
+  Mover para *Agendamento*, registrar no Google/painel/banco e `fechado_por = 'IA'` já
+  eram feitos pelo sub-workflow; a confirmação sai só pelo template
+  `agendamento_confirmacao` (existe apenas para a clínica 39, a única cliente).
 
 ### Novembro/2026 — semana 24–25 (Pacientes e métricas)
 - **25/11** — Indicador de agendamento sobre **quem respondeu**. (`fa47092`, PR #88)
