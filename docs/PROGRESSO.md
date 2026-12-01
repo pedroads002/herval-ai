@@ -4,7 +4,7 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-01 (criação do documento, reconstruído a partir do
+_Última atualização: 2026-12-01 (correção do fechamento do agendamento na Helô; antes, criação do documento, reconstruído a partir do
 histórico do git e dos docs; a tabela de pendências do n8n **não foi
 reconferida ao vivo**, veja a seção 2)._
 
@@ -42,10 +42,11 @@ Supabase antes de agir**, pois podem já ter sido resolvidas fora do repositóri
 
 | # | Pendência | Detalhe | Onde |
 | - | --------- | ------- | ---- |
-| 1 | **Envio manual do CRC não está ligado** | Criar a credencial Header Auth `Painel Helô - envio manual` no n8n (o nó já a referencia, vazia); preencher `N8N_ENVIO_URL` e `N8N_ENVIO_TOKEN` no `.env.local` **e na Vercel**; ativar o workflow `Helô - Envio manual do CRC`. Sem isso a tela avisa "envio não configurado". | §13 |
+| 1 | **Envio manual do CRC** (workflow já aparece **ativo** no n8n em 01/12; conferir só credencial e variáveis) | Criar a credencial Header Auth `Painel Helô - envio manual` no n8n (o nó já a referencia, vazia); preencher `N8N_ENVIO_URL` e `N8N_ENVIO_TOKEN` no `.env.local` **e na Vercel**; ativar o workflow `Helô - Envio manual do CRC`. Sem isso a tela avisa "envio não configurado". | §13 |
 | 2 | **Áudio e imagem sem credencial OpenAI** | `OpenAI5` (transcrição) e `OpenAI` (descrição de imagem) sem credencial. O texto foi salvo trocando `Split de mensagens1` para Anthropic, mas a Anthropic não transcreve áudio. | §15 |
 | 3 | **Campo do CTWA** (clique em anúncio) | Pendente de um payload real de um clique em anúncio. | docs |
 | 4 | **Testes do workflow nunca rodaram** | Os sete testes (§12) não rodaram: o `test_workflow` do n8n fixa todo nó com credencial. `Claude outputs/payloads_teste_whatsapp_helo.json` tem os payloads. | §12 |
+| 6 | **Template `agendamento_confirmacao` só existe para a clínica 39** | Nas demais, se não houver template ativo, o sub-workflow cai no fallback (`Resposta para a IA`) e a confirmação não leva endereço/link garantidos. Cadastrar o template nas outras clínicas. | banco |
 | 5 | **Janela do buffer de rajada de 1 s** | Anotada como "provavelmente curta demais". | §11 |
 
 ### Painel e dívida técnica
@@ -63,6 +64,17 @@ Supabase antes de agir**, pois podem já ter sido resolvidas fora do repositóri
 Datas = commit no git. PRs a partir do #78 citados quando conhecidos.
 
 ### Dezembro/2026
+- **01/12** — **Helô: escolha do lead fecha o agendamento sem pergunta extra** (n8n,
+  `Helô - base`, prompt do `Supervisor1`; sem mudança neste repositório). A regra
+  antiga mandava confirmar dia/hora por extenso e perguntar "encaixa na rotina?"
+  *depois* da escolha. Agora a pergunta de encaixe vai **junto da oferta** (máx. 2
+  opções) e, escolhida uma, a Helô chama a agenda na hora, sem mensagem antes. A
+  confirmação (data/hora, endereço, link do Maps) sai só pelo template
+  `agendamento_confirmacao`, depois que Google Agenda e banco aceitaram. Mover para
+  *Agendamento*, registrar no Google/painel/banco e `fechado_por = 'IA'` já eram
+  feitos pelo sub-workflow `Helô - Agenda (Google Calendar)`. Publicado como versão
+  `bc75664a…`; **para reverter, restaurar a versão `7703ae1a-4114-438b-8ddb-dc0241f6e5e7`**.
+  Ainda **não validado com lead real** — acompanhar as próximas conversas.
 - **01/12** — Agenda: *Reagendamento* sai de "Aguardando horário". (`6c540ec`)
 - **26/11** — Clientes de teste (18 e 28) escondidos do painel. (`542ded6`, PR #89)
 
