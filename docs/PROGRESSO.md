@@ -4,7 +4,7 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-01 (correção do fechamento do agendamento na Helô; antes, criação do documento, reconstruído a partir do
+_Última atualização: 2026-12-01 (ficha de estado + agenda como passo fixo na Helô; antes, criação do documento, reconstruído a partir do
 histórico do git e dos docs; a tabela de pendências do n8n **não foi
 reconferida ao vivo**, veja a seção 2)._
 
@@ -42,7 +42,10 @@ Supabase antes de agir**, pois podem já ter sido resolvidas fora do repositóri
 
 | # | Pendência | Detalhe | Onde |
 | - | --------- | ------- | ---- |
-| 0 | **URGENTE: reconectar a credencial Google Calendar no n8n** | Vencida desde ~24/11. Sem isso a Helô não agenda, não consulta horários livres e a Agenda do painel não recebe os ocupados. Depois: conferir um agendamento de ponta a ponta e **retomar os 10 leads** que ficaram no meio (ex.: 551, 493, 526). Sugestão pendente: alertar o CRC quando a agenda falhar (hoje falha em silêncio) e travar a repetição do roteiro de erro no prompt. | n8n |
+| 0 | **Validar a Helô com lead real** | Olhar as primeiras execuções do `Helô - base` e do `Helô - Agenda`: erro em algum nó novo? a lista de horários livres veio? o lead que escolheu foi agendado sem pergunta extra? Se algo quebrar: reverter para a versão `bc75664a…`. | n8n |
+| 0b | **Leads que ficaram no meio** | 551 Maria (quinta 03/12 16h, nada gravado), 425 Cristiane (disse terça 01/12 9h30, nada gravado), 533 Rita (avisou que não vai), 493 Otoniel (CRC propôs quarta, ele aceitou, ninguém respondeu). Quem fala é a Sandra/CRC. | CRC |
+| 0c | Typo "reforçe" no prompt do `Supervisor1` | Frase de mensagens automáticas ficou com "reforçe" em vez de "reforce". Cosmético; corrigir na próxima edição do prompt. | n8n |
+| 0d | Pós-operatório na régua de follow-up | Márcio (531) está em F2 recebendo follow-up de venda. A régua não exclui quem já operou. | n8n |
 | 1 | **Envio manual do CRC** (workflow já aparece **ativo** no n8n em 01/12; conferir só credencial e variáveis) | Criar a credencial Header Auth `Painel Helô - envio manual` no n8n (o nó já a referencia, vazia); preencher `N8N_ENVIO_URL` e `N8N_ENVIO_TOKEN` no `.env.local` **e na Vercel**; ativar o workflow `Helô - Envio manual do CRC`. Sem isso a tela avisa "envio não configurado". | §13 |
 | 2 | **Áudio e imagem sem credencial OpenAI** | `OpenAI5` (transcrição) e `OpenAI` (descrição de imagem) sem credencial. O texto foi salvo trocando `Split de mensagens1` para Anthropic, mas a Anthropic não transcreve áudio. | §15 |
 | 3 | **Campo do CTWA** (clique em anúncio) | Pendente de um payload real de um clique em anúncio. | docs |
@@ -64,6 +67,26 @@ Supabase antes de agir**, pois podem já ter sido resolvidas fora do repositóri
 Datas = commit no git. PRs a partir do #78 citados quando conhecidos.
 
 ### Dezembro/2026
+- **01/12** — **Helô com ficha de estado e agenda como passo fixo** (n8n `Helô - base`,
+  `Helô - Agenda`; código em `n8n/helo-estado/`, tabela em `supabase/helo-estado.sql`).
+  Respostas ao pedido "a Helô precisa parar de errar e de repetir":
+  1. **Ficha por lead** (`helo_estado`): o que foi oferecido, escolhido, agendado ou
+     falhou, e o que já foi dito (endereço, cortesia). Entra no prompt como fato, junto
+     com a última mensagem enviada, para ela não repetir pergunta.
+  2. **Agenda consultada em TODA mensagem, antes de a Helô responder.** O sub-workflow
+     devolve `horarios_livres` já calculados (expediente, almoço, dias fechados, eventos
+     do Google, 3 h de antecedência). A Helô só pode oferecer horário dessa lista; um
+     **guarda de saída** troca por 2 horários válidos qualquer data/hora fora dela. Se o
+     Google não responde, ela não cita horário nenhum.
+  3. **Escolha do lead vira gravação direta**, sem a IA: se ele escolhe um horário já
+     oferecido ("quarta 17:00", "a primeira", "sim" havendo uma só oferta), o workflow
+     cria no Google, grava no banco, move para Agendamento e manda o template de
+     confirmação. Também grava a troca na memória de chat (`n8n_chat_histories`).
+  Publicado como versão `3d66b310…` do `Helô - base` (reverter: `bc75664a…`).
+  **Ainda não validado com lead real**: conferir as primeiras execuções.
+  Fora desta rodada (itens 4 e 5 do plano): barrar repetição de resposta por código e
+  tirar pós-operatório da régua de follow-up.
+- **01/12** — Google Agenda reconectado pelo dono; `Espelho da agenda` voltou a rodar.
 - **01/12** — **Helô enrolando depois da escolha do lead: causa raiz = credencial do
   Google Agenda vencida** (n8n, credencial `Google Calendar account`, "needs to be
   reconnected"). Desde ~24/11 **toda** chamada do sub-workflow `Helô - Agenda (Google
