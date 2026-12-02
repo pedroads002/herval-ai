@@ -30,14 +30,14 @@ o pior caso é a Helô responder sem a ficha, nunca ficar muda.
 | Arquivo | Nó no n8n |
 | ------- | --------- |
 | `agenda-resposta-para-a-ia.js` | `Resposta para a IA` (sub-workflow de agenda): acrescenta `horarios_livres` |
-| `ler-estado.sql` | `Ler estado da conversa` |
+| `ler-estado.sql` | `Ler estado da conversa` (inclui `ultimas_ia`, as 4 últimas respostas da Helô) |
 | `montar-situacao-e-detectar-escolha.js` | `Montar situação e detectar escolha` |
 | `resultado-do-agendamento.js` | `Resultado do agendamento` |
 | `gravar-estado-apos-agendar.sql` | `Gravar estado após agendar` |
 | `anotar-falha-do-agendamento.js` | `Anotar falha do agendamento` |
 | `texto-do-agendamento-para-envio.js` | `Texto do agendamento para envio` |
-| `guarda-de-horarios-e-ficha.js` | `Guarda de horários e ficha` |
-| `gravar-ficha.sql` | `Gravar ficha da conversa` |
+| `guarda-de-horarios-e-ficha.js` | `Guarda de horários e ficha` (também barra repetição) |
+| `gravar-ficha.sql` | `Gravar ficha da conversa` (e abre a tarefa quando uma repetição é barrada) |
 
 Tabela: `supabase/helo-estado.sql`.
 
@@ -54,5 +54,5 @@ for t in test_slots test_n3 test_n6 test_n12; do NODE_PATH=/tmp/luxon-testes/nod
 
 ## Reverter
 
-No n8n, histórico do `Helô - base`: versão `bc75664a-1f07-43a4-9527-e4ce8829f93d`
+No n8n, histórico do `Helô - base`: versão `3d66b310-fd4c-4d07-b59a-f06b6017fcc8` (antes da guarda anti-repetição e da revisão gramatical), `bc75664a-1f07-43a4-9527-e4ce8829f93d`
 (prompt corrigido, sem a ficha) ou `7703ae1a-4114-438b-8ddb-dc0241f6e5e7` (original).
