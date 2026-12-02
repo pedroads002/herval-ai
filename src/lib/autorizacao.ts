@@ -84,11 +84,6 @@ export type Autorizacao = {
    * a hoje); vetor vazio é "nenhuma delas", de propósito.
    */
   telasPermitidas: TelaControlavel[] | null;
-  /**
-   * Pode aprovar o que a Helô aprende (tela Memória da Helô). Interruptor por
-   * pessoa, ligado só no SQL: ser `herval_admin` NÃO basta. Falso é o padrão.
-   */
-  aprovaMemoriaHelo: boolean;
 };
 
 function ehPapelConhecido(valor: unknown): valor is Papel {
@@ -108,7 +103,6 @@ function semAutorizacao(usuarioId: string, nome: string): Autorizacao {
     operacaoId: null,
     autorizado: false,
     telasPermitidas: null,
-    aprovaMemoriaHelo: false,
   };
 }
 
@@ -151,7 +145,7 @@ export async function carregarAutorizacao(): Promise<Autorizacao | null> {
   // pedindo só a própria linha.
   const { data: registro, error } = await supabase
     .from("autorizacoes")
-    .select("papel, clinica_id, ativo, telas_permitidas, aprova_memoria_helo")
+    .select("papel, clinica_id, ativo, telas_permitidas")
     .eq("usuario_id", user.id)
     .maybeSingle();
 
@@ -179,7 +173,6 @@ export async function carregarAutorizacao(): Promise<Autorizacao | null> {
       operacaoId: null,
       autorizado: true,
       telasPermitidas,
-      aprovaMemoriaHelo: registro.aprova_memoria_helo === true,
     };
   }
 
@@ -192,7 +185,6 @@ export async function carregarAutorizacao(): Promise<Autorizacao | null> {
     operacaoId,
     autorizado: true,
     telasPermitidas,
-    aprovaMemoriaHelo: false,
   };
 }
 
@@ -329,23 +321,6 @@ export async function exigirClienteAdmin(): Promise<Autorizacao> {
 
   if (!autorizacao) redirect("/login");
   if (!autorizacao.autorizado || autorizacao.papel !== PAPEIS.CLIENTE_ADMIN) {
-    redirect("/visao-geral");
-  }
-
-  return autorizacao;
-}
-
-/**
- * A tranca da Memória da Helô: só quem tem o interruptor `aprova_memoria_helo`
- * (e é `herval_admin` ativo). CRC e demais administradores caem na Visão Geral.
- * A mesma regra vale no banco (`public.aprova_memoria_helo()`), que é a tranca
- * de verdade: esta só poupa a ida ao banco e escolhe o redirecionamento.
- */
-export async function exigirAprovadorDaHelo(): Promise<Autorizacao> {
-  const autorizacao = await carregarAutorizacao();
-
-  if (!autorizacao) redirect("/login");
-  if (!ehHervalAdmin(autorizacao) || !autorizacao.aprovaMemoriaHelo) {
     redirect("/visao-geral");
   }
 
