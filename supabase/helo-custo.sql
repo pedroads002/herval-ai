@@ -23,3 +23,11 @@ revoke all on table public.helo_custo from anon, authenticated;
 revoke all on sequence public.helo_custo_id_seq from anon, authenticated;
 -- A view helo_custo_diario (dia, clínica, chamadas, leads, repetições barradas,
 -- máximo de chamadas de um lead, tokens) foi criada na mesma migration.
+
+-- Coletor de tokens: workflow n8n "Helô - Coletor de custo (tokens)" (id bmk9hjDlcwuixw6k),
+-- a cada hora no minuto 7. Lê as linhas sem tokens dos últimos 4 dias, busca cada execução
+-- na API do n8n (credencial "Helô Custos", tipo n8n API), soma metadata.tracing do nó
+-- Supervisor1 e faz:
+--   update public.helo_custo set tokens_entrada = $2, tokens_saida = $3
+--    where execucao_id = $1 and tokens_entrada is null;
+-- Execução já apagada do n8n (retenção) fica sem tokens; o resto é idempotente.
