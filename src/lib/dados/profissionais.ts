@@ -421,9 +421,9 @@ export async function carregarProfissionais(): Promise<DadosDosProfissionais> {
     id: linha.id,
     nome: nomeOu(linha.nome, "Especialidade sem nome"),
     ativa: linha.ativa,
-    // Quarenta é o padrão da coluna no banco; nulo aqui só apareceria se alguém
-    // apagasse o valor à mão.
-    duracaoMinutos: linha.duracao_minutos ?? 40,
+    // A coluna é obrigatória e não tem padrão; nulo aqui só apareceria se
+    // alguém apagasse o valor à mão.
+    duracaoMinutos: linha.duracao_minutos ?? 0,
   }));
 
   const especialidadePorId = new Map(especialidades.map((e) => [e.id, e]));

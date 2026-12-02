@@ -1025,10 +1025,10 @@ function CartaoConsulta({
         <p className="text-xs font-extrabold tabular-nums text-herval-preto">
           {consulta.hora === null
             ? "—"
-            : `${consulta.hora} às ${fimDaConsulta(
+            : textoDoHorario(
                 consulta.hora,
                 procedimento?.duracaoMinutos ?? null,
-              )}`}
+              )}
         </p>
         <span
           className={[
@@ -1119,27 +1119,24 @@ function Desfecho({ consulta }: { consulta: Consulta }) {
 }
 
 /**
- * Quanto dura uma consulta quando ela não tem procedimento definido. Mesmo
- * número que o sub-workflow da agenda usa no n8n, para o painel e a Google
- * Agenda nunca mostrarem janelas diferentes para a mesma consulta.
- */
-const DURACAO_PADRAO_MINUTOS = 40;
-
-/**
  * A hora em que a consulta termina. Não existe no banco: `agendamentos` guarda
  * só o início. A duração vem do cadastro de Especialidades — a mesma que fecha
  * a janela do evento na Google Agenda.
  */
 function fimDaConsulta(hora: string, duracaoMinutos: number | null) {
+  // Não existe duração padrão: cada clínica e cada procedimento tem a sua.
+  // Sem procedimento definido, mostra só o horário de início.
+  if (duracaoMinutos === null || duracaoMinutos <= 0) return null;
   const [h, m] = hora.split(":");
-  const duracao =
-    duracaoMinutos !== null && duracaoMinutos > 0
-      ? duracaoMinutos
-      : DURACAO_PADRAO_MINUTOS;
-  const minutos = (Number(h) * 60 + Number(m) + duracao) % 1440;
+  const minutos = (Number(h) * 60 + Number(m) + duracaoMinutos) % 1440;
   const hh = String(Math.floor(minutos / 60)).padStart(2, "0");
   const mm = String(minutos % 60).padStart(2, "0");
   return `${hh}:${mm}`;
+}
+
+function textoDoHorario(hora: string, duracaoMinutos: number | null) {
+  const fim = fimDaConsulta(hora, duracaoMinutos);
+  return fim === null ? hora : `${hora} às ${fim}`;
 }
 
 /** "Dra. Camila Rocha" vira "Dra. Camila", que cabe na coluna do dia. */
