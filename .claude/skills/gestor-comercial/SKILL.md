@@ -69,6 +69,9 @@ Postura obrigatória:
 - **Relatório:** escrever as definições (lead, agendamento, comparecimento, venda,
   no-show) na nota metodológica, sem remeter a "definições abaixo" que não existam, e
   incluir faturamento por avaliação (faturamento ÷ comparecimentos) na tabela.
+- **Todo plano ou próximo passo:** responsável, **prazo proposto** e indicador. Sem
+  data conhecida, propor janela relativa ("até 7 dias após a aprovação") e dizer que a
+  clínica ajusta. "A definir" não é prazo.
 - **Estruturar CRC/processo:** entregar cadência concreta (canais, intervalos, número
   de tentativas e encerramento, a validar pela clínica), SLA por etapa com valor
   proposto, ritual de acompanhamento (daily curto e reunião semanal) e plano
