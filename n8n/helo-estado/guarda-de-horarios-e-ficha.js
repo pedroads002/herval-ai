@@ -1,7 +1,9 @@
 // Guarda de saída: nenhuma data ou horário sai da Helô se não estiver na lista
 // de horários livres consultada nesta mesma mensagem (ou entre os que ela já
 // tinha oferecido e continuam válidos). Também registra, na ficha, o que ela
-// ofereceu e o que já disse. Se esta guarda quebrar, a resposta segue como veio.
+// ofereceu e o que já disse. Também barra repetição: a mesma mensagem de novo, ou
+// uma segunda pergunta de confirmação depois de a pessoa já ter confirmado.
+// Se esta guarda quebrar, a resposta segue como veio.
 const ZONA = "America/Sao_Paulo";
 const agora = DateTime.now().setZone(ZONA);
 const entrada = $input.first().json || {};
@@ -57,6 +59,39 @@ if (leadId && texto && texto !== "SILENCIO_TOTAL" && !temAtivo) {
   }
 }
 
+// --- anti-repetição ------------------------------------------------------------
+// A Helô não repete o que já disse. Dois casos, ambos decididos aqui, por código:
+//  a) confirmação repetida: a pessoa respondeu "sim", "ok", "obrigada" a uma
+//     pergunta de confirmação e a resposta nova é outra pergunta de confirmação;
+//  b) mensagem repetida: a resposta é quase igual a uma das últimas 3 que ela enviou.
+// Nos dois casos nada é enviado (SILENCIO_TOTAL), a ficha não muda e a equipe é avisada
+// por uma tarefa, porque a pessoa ficou sem resposta e alguém precisa assumir.
+// Não vale quando a pessoa fez uma pergunta: repetir a resposta aí é legítimo.
+function palavras(s) { return norm(s).replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 3); }
+function parecido(a, b) {
+  const A = new Set(palavras(a)); const B = new Set(palavras(b));
+  if (A.size < 4 || B.size < 4) return false;
+  let i = 0; A.forEach((w) => { if (B.has(w)) i++; });
+  return i / (A.size + B.size - i) >= 0.75;
+}
+const msgLead = String(seguro("Mensagem Completa").mensagem_completa || "");
+const ultimasIA = (Array.isArray(estado.ultimas_ia) ? estado.ultimas_ia : []).map(String);
+let repeticao = "";
+const textoOriginal = texto;
+if (leadId && texto && texto !== "SILENCIO_TOTAL" && ultimasIA.length) {
+  const lead = norm(msgLead).replace(/[^a-z0-9\s?]/g, " ").replace(/\s+/g, " ").trim();
+  const fezPergunta = /\?/.test(msgLead) || /\b(endereco|onde|local|localizacao|quanto|valor|preco|como funciona|como chego|qual|quais|quando)\b/.test(lead);
+  const confirmou = lead.split(" ").filter(Boolean).length <= 6
+    && /^(sim|s|ok|okay|certo|isso|isso mesmo|correto|confirmado|confirmo|pode ser|combinado|fechado|beleza|blz|perfeito|obrigad[oa]|valeu|show|otimo|tudo bem|ta bom|de acordo|claro|positivo)\b/.test(lead)
+    && !/\b(nao|mas|outro|outra|duvida)\b/.test(lead);
+  const reConfirma = /(so|apenas) (para|pra) eu deixar tudo certinho|so (me )?confirma|confirm(a|ar) (mais )?uma vez|mais uma vez|\b(correto|certo)\?|e esse horario mesmo|e esse mesmo|fica certo para voce|posso confirmar|esse horario encaixa/;
+  if (!fezPergunta) {
+    if (confirmou && reConfirma.test(norm(texto)) && reConfirma.test(norm(ultimasIA[0]))) repeticao = "confirmacao_repetida";
+    else if (ultimasIA.slice(0, 3).some((u) => parecido(texto, u))) repeticao = "mensagem_repetida";
+  }
+}
+if (repeticao) texto = "SILENCIO_TOTAL";
+
 // --- o que ela ofereceu / disse, para a ficha --------------------------------
 const tnorm = norm(texto);
 function horaRe(hhmm) { const h = String(Number(hhmm.slice(0, 2))); const mm = hhmm.slice(3); return new RegExp("(?:\\b" + h + "h" + (mm === "00" ? "(?!\\d)" : mm) + "|\\b" + pad(h) + ":" + mm + ")"); }
@@ -75,11 +110,13 @@ const acoes = Object.assign({}, acoesAntes);
 const agoraIso = agora.toISO();
 if (/mediterr/i.test(texto) || /maps\.app\.goo\.gl/i.test(texto)) acoes.endereco_enviado = acoesAntes.endereco_enviado || agoraIso;
 if (/cortesia/i.test(texto)) acoes.cortesia_explicada = acoesAntes.cortesia_explicada || agoraIso;
+if (repeticao) { acoes.repeticoes_barradas = (Number(acoesAntes.repeticoes_barradas) || 0) + 1; acoes.ultima_repeticao_barrada = agoraIso; }
 
 let situacao = estado.situacao_agendamento || "nenhum";
 let horarios = Array.isArray(estado.horarios_oferecidos) ? estado.horarios_oferecidos : [];
 let oferecidoEm = estado.oferecido_em ? new Date(estado.oferecido_em).toISOString() : "";
-if (texto === "SILENCIO_TOTAL") { situacao = "agendado"; horarios = []; }
+if (repeticao) { /* ficha não muda: nada foi enviado */ }
+else if (texto === "SILENCIO_TOTAL") { situacao = "agendado"; horarios = []; }
 else if (ofertadosUnicos.length) { situacao = "oferecido"; horarios = ofertadosUnicos; oferecidoEm = agoraIso; }
 else if (temAtivo) { situacao = "agendado"; horarios = []; }
 
@@ -91,6 +128,8 @@ return [{
     output: texto,
     guarda_bloqueou: guardaBloqueou,
     texto_antes_da_guarda: guardaBloqueou ? antes : undefined,
+    repeticao_barrada: repeticao || undefined,
+    texto_barrado: repeticao ? textoOriginal : undefined,
     estado_novo: {
       lead_id: leadId,
       situacao: situacao,
@@ -99,7 +138,9 @@ return [{
       consultada_em: base.agenda_ok !== undefined ? agoraIso : "",
       agenda_ok: agendaOk,
       acoes: JSON.stringify(acoes),
-      ultima_resposta: ultima
+      ultima_resposta: ultima,
+      barrada: !!repeticao,
+      aviso: repeticao ? "A Helô ia repetir uma mensagem para quem já respondeu e a resposta não foi enviada. Conferir a conversa e registrar o agendamento ou responder manualmente." : ""
     }
   },
   pairedItem: { item: 0 }

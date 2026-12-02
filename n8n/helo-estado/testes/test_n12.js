@@ -31,4 +31,24 @@ t('com consulta ativa: não interfere','Sua consulta é quinta, 03/12, às 15h30
 t('endereço → registra ação','Ficamos na Rua Mediterrâneo, 290, Sala 111.',{},{bloqueia:false});
 const e=t('endereço+cortesia → acoes','Nesta semana é cortesia. Ficamos na Rua Mediterrâneo, 290.',{},{});
 console.log('   acoes:',e.estado_novo.acoes);
+
+// --- anti-repetição ---
+function r(nome,saida,lead,ia,quer,over={}){
+  const nodes={'Montar situação e detectar escolha':{livres,oferecidos_validos:[],agenda_ok:true,tem_ativo:false,lead_id:551,...over},'Ler estado da conversa':{ultimas_ia:ia,...(over.estado||{})},'Mensagem Completa':{mensagem_completa:lead}};
+  const x=run('../guarda-de-horarios-e-ficha.js',NOW,nodes,{output:saida})[0].json;
+  const ok=(x.repeticao_barrada||'')===quer && (!quer || (x.output==='SILENCIO_TOTAL' && x.estado_novo.barrada===true && x.estado_novo.aviso));
+  if(!ok)falhas++;
+  console.log((ok?'OK  ':'FALHA')+' | '+nome+(ok?'':' -> repeticao='+x.repeticao_barrada+' out='+x.output.slice(0,50)));
+  return x;
+}
+const conf='Só para eu deixar tudo certinho: quinta-feira, 03/12, às 16h, correto?';
+r('Maria: "Obrigada" depois de confirmação → barra','Obrigada, Maria. Só para eu deixar tudo certinho: quinta-feira, 03/12, às 16h, correto?','Obrigada',[conf],'confirmacao_repetida',{livres:[slot('2026-12-03','16:00','quinta')]});
+r('Cristiane: "Sim" depois de confirmação → barra','Cristiane, só me confirma mais uma vez: terça-feira, 01/12, às 9h30, certo?','Sim',['Cristiane, só para eu deixar tudo certinho: terça-feira, 01/12, às 9h30, correto?'],'confirmacao_repetida',{tem_ativo:true});
+r('primeira confirmação (antes era oferta) → passa','Entendo. Só para eu deixar tudo certinho: sexta, 04/12, às 16h, correto?','Sim',['Tenho sexta, 04/12, às 16h ou quarta, 02/12, às 9h30. Qual encaixa melhor?'],'');
+r('pediu endereço → passa mesmo repetindo','Ficamos na Rua Mediterrâneo, 290, Edifício Mediterrâneo - Sala 111.','Me passe o endereço',['Ficamos na Rua Mediterrâneo, 290, Edifício Mediterrâneo - Sala 111.'],'');
+r('mensagem quase igual à última, sem pergunta → barra','Combinado, Ana. Fico no aguardo de vocês, e qualquer dúvida é só me chamar.','blz',['Combinado, Ana. Fico no aguardo de vocês e qualquer dúvida é só me chamar.'],'mensagem_repetida');
+r('resposta diferente → passa','Que bom, Ana. Me conta o que mais te incomoda hoje?','oi',['Combinado, Ana. Fico no aguardo de vocês.'],'');
+r('sem histórico → passa','Só para eu deixar tudo certinho: sexta, 04/12, às 16h, correto?','Sim',[],'');
+const bx=r('ficha não vira "agendado" ao barrar','Obrigada, Maria. Só para eu deixar tudo certinho: quinta-feira, 03/12, às 16h, correto?','Obrigada',[conf],'confirmacao_repetida',{estado:{situacao_agendamento:'oferecido'},livres:[slot('2026-12-03','16:00','quinta')]});
+if(bx.estado_novo.situacao!=='oferecido'){falhas++;console.log('FALHA | situação mudou para '+bx.estado_novo.situacao);}
 console.log(falhas?('\nFALHAS: '+falhas):'\nTODOS OK');
