@@ -100,7 +100,7 @@ export default async function LayoutPainel({
           }
         />
       ) : (
-        <MenuLateral />
+        <MenuLateral mostrarMemoriaHelo={autorizacao.aprovaMemoriaHelo} />
       )}
       {/*
         A margem em volta é pequena de propósito: com 24px nos lados e 32px em

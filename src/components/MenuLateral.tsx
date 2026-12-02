@@ -17,6 +17,7 @@ import {
   Bot,
   Stethoscope,
   ClipboardList,
+  Brain,
   UserRound,
 } from "lucide-react";
 import LogoHerval from "@/components/LogoHerval";
@@ -50,14 +51,25 @@ const itens = [
   { href: "/integracoes", rotulo: "Integrações", Icone: Plug },
 ];
 
-export default function MenuLateral() {
+export default function MenuLateral({
+  mostrarMemoriaHelo = false,
+}: {
+  mostrarMemoriaHelo?: boolean;
+}) {
   const caminho = usePathname();
+  // A Memória da Helô só aparece para quem aprova (ver `exigirAprovadorDaHelo`).
+  const itensVisiveis = mostrarMemoriaHelo
+    ? [
+        ...itens,
+        { href: "/memoria-da-helo", rotulo: "Memória da Helô", Icone: Brain },
+      ]
+    : itens;
 
   return (
     <MenuGaveta>
       {/* Com o menu maior, a lista rola sozinha em telas baixas. */}
       <nav className="flex-1 space-y-1.5 overflow-y-auto px-3 py-6">
-        {itens.map(({ href, rotulo, Icone }) => {
+        {itensVisiveis.map(({ href, rotulo, Icone }) => {
           /**
            * O item continua aceso nas telas internas da seção — abrir a
            * conversa de um lead não apaga "Atendimento" no menu.
