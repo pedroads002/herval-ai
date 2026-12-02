@@ -30,7 +30,7 @@ o pior caso é a Helô responder sem a ficha, nunca ficar muda.
 | Arquivo | Nó no n8n |
 | ------- | --------- |
 | `agenda-resposta-para-a-ia.js` | `Resposta para a IA` (sub-workflow de agenda): acrescenta `horarios_livres` |
-| `ler-estado.sql` | `Ler estado da conversa` (inclui `ultimas_ia`, as 4 últimas respostas da Helô) |
+| `ler-estado.sql` | `Ler estado da conversa` (inclui `ultimas_ia`, as 4 últimas respostas da Helô, e `memoria`, as entradas aprovadas de `helo_memoria`) |
 | `montar-situacao-e-detectar-escolha.js` | `Montar situação e detectar escolha` |
 | `resultado-do-agendamento.js` | `Resultado do agendamento` |
 | `gravar-estado-apos-agendar.sql` | `Gravar estado após agendar` |
@@ -39,7 +39,7 @@ o pior caso é a Helô responder sem a ficha, nunca ficar muda.
 | `guarda-de-horarios-e-ficha.js` | `Guarda de horários e ficha` (também barra repetição) |
 | `gravar-ficha.sql` | `Gravar ficha da conversa` (e abre a tarefa quando uma repetição é barrada) |
 
-Tabela: `supabase/helo-estado.sql`.
+Tabelas: `supabase/helo-estado.sql` (ficha do lead) e `supabase/helo-memoria.sql` (conhecimento aprovado, por clínica e global).
 
 ## Testes
 

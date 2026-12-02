@@ -4,7 +4,7 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-02 (guarda anti-repetição, revisão gramatical e limpeza de objeções na Helô; antes, ficha de estado + agenda como passo fixo; criação do documento, reconstruído a partir do
+_Última atualização: 2026-12-02 (memória de conhecimento da Helô, fase 1; antes: guarda anti-repetição, revisão gramatical e limpeza de objeções; antes, ficha de estado + agenda como passo fixo; criação do documento, reconstruído a partir do
 histórico do git e dos docs; a tabela de pendências do n8n **não foi
 reconferida ao vivo**, veja a seção 2)._
 
@@ -67,6 +67,21 @@ Supabase antes de agir**, pois podem já ter sido resolvidas fora do repositóri
 Datas = commit no git. PRs a partir do #78 citados quando conhecidos.
 
 ### Dezembro/2026
+- **02/12** — **Memória de conhecimento da Helô, fase 1** (tabela `helo_memoria`,
+  `supabase/helo-memoria.sql`; n8n `Helô - base`, versão `69e6b505…`; reverter: `2e02a935…`).
+  Camadas: ficha do lead (já existia), **clínica** (`clinica_id` = X) e **Herval**
+  (`clinica_id` nulo, vale para toda clínica). Só entram no prompt itens `aprovada`;
+  sugestões nascem `sugerida`. `Ler estado da conversa` traz as aprovadas (globais + da
+  clínica do lead) e `Montar situação…` as acrescenta ao `estado_texto` (≈2 mil tokens).
+  Carga inicial (19 itens, aprovados por Pedro) tirada de atendimentos que levaram à
+  consulta (leads 336, 206, 123, 162, 66) e das conversas com erro (508, 551, 425, 493):
+  14 globais (8 boas práticas, 6 erros, sem nome de clínica nem de paciente) e 5 do
+  Dr. Geronimo (dias/horários, acompanhantes, política de cortesia, endereço, um exemplo
+  completo). **Falta (fases 2 e 3):** tirar "Dr. Geronimo", a cortesia e o regex
+  "mediterr" do prompt e da guarda para servirem a qualquer clínica (testar com as 3
+  clínicas antes); sugestões automáticas (guarda barrou, agendou direto, agenda recusou);
+  tela no painel para aprovar/arquivar. Só existe 1 clínica real (39); as outras duas são
+  de teste.
 - **02/12** — **Guarda anti-repetição e revisão gramatical** (n8n `Helô - base`, versão
   `2e02a935…`; reverter: `3d66b310…`). Código em `n8n/helo-estado/`.
   1. **Repetição barrada por código** (nó `Guarda de horários e ficha`): se a pessoa

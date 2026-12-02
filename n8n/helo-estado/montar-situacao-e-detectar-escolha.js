@@ -124,6 +124,22 @@ if (!agendaOk) {
     ordem.map((d) => "- " + porDia[d].rot + ": " + porDia[d].horas.join(", ")).join("\n");
 }
 
+
+// --- memória aprovada: o que a Herval aprendeu (todas as clínicas) e o que vale para esta ---
+const memoria = paraArray(estado.memoria);
+function itens(lista) {
+  return lista.map((m) => "- " + m.titulo + ": " + m.texto + (m.exemplo ? " Exemplo: " + m.exemplo : "")).join("\n");
+}
+const gerais = memoria.filter((m) => m.clinica == null);
+const daClinica = memoria.filter((m) => m.clinica != null);
+const partes = [];
+const bp = gerais.filter((m) => m.tipo === "boa_pratica");
+const er = gerais.filter((m) => m.tipo === "erro_a_evitar");
+if (bp.length) partes.push("BOAS PRÁTICAS COMPROVADAS (atendimentos que levaram à consulta):\n" + itens(bp));
+if (er.length) partes.push("ERROS QUE JÁ ACONTECERAM, NÃO REPITA:\n" + itens(er));
+if (daClinica.length) partes.push("APRENDIZADOS DESTA CLÍNICA (valem mais que as regras gerais acima quando divergirem):\n" + itens(daClinica));
+const memoriaTxt = partes.length ? "MEMÓRIA APROVADA PELA EQUIPE (use como parâmetro de como atender; não copie frase por frase):\n" + partes.join("\n\n") : "";
+
 return [{
   json: {
     escolheu: Boolean(escolha),
@@ -132,7 +148,7 @@ return [{
     tem_ativo: temAtivo,
     livres: livres,
     oferecidos_validos: oferecidos,
-    estado_texto: linhas.join("\n") + "\n\n" + livresTxt,
+    estado_texto: linhas.join("\n") + "\n\n" + livresTxt + (memoriaTxt ? "\n\n" + memoriaTxt : ""),
     lead_id: Number(ctx.lead_id) || null,
     mensagem_lead: mensagem
   },

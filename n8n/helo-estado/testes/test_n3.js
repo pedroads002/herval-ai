@@ -40,6 +40,16 @@ esperar(caso('agenda fora do ar mas oferta guardada','Sim',oferta1,{consulta:{er
 const t=caso('texto','oi',{situacao_agendamento:'oferecido',horarios_oferecidos:[livres[1],livres[3]],oferecido_em:'2026-12-01T22:30:00Z',acoes:{endereco_enviado:'x',cortesia_explicada:'y'},ultima_resposta:'Qual encaixa melhor na sua rotina?'}).r.estado_texto;
 console.log('\n--- prompt (com ofertas) ---\n'+t);
 console.log('\n--- prompt (agenda fora) ---\n'+caso('x','oi',{},{consulta:{error:{message:'x'}}}).r.estado_texto);
-console.log(falhas?('\nFALHAS: '+falhas):'\nTODOS OK');
+
 const extra=[['"outro dia"','pode ser outro dia',oferta2],['"outra data"','outra data',oferta2]];
 extra.forEach(([n,m,e])=>{const c=caso(n,m,e); console.log((c.escolha?'FALHA':'OK  ')+' | '+n+' -> '+(c.escolha||'(Helô decide)'));});
+
+// --- memória aprovada entra no estado_texto ---
+{
+  const mem=[{tipo:'boa_pratica',titulo:'T1',texto:'texto geral',exemplo:'ex 1',clinica:null},{tipo:'erro_a_evitar',titulo:'E1',texto:'erro geral',exemplo:null,clinica:null},{tipo:'fato_clinica',titulo:'F1',texto:'fato da clinica',exemplo:null,clinica:39}];
+  const a=caso('com memória','oi',{memoria:mem}).r.estado_texto;
+  const b=caso('sem memória','oi',{}).r.estado_texto;
+  const ok=a.includes('BOAS PRÁTICAS COMPROVADAS')&&a.includes('- T1: texto geral Exemplo: ex 1')&&a.includes('NÃO REPITA')&&a.includes('APRENDIZADOS DESTA CLÍNICA')&&a.includes('- F1: fato da clinica')&&!b.includes('MEMÓRIA APROVADA');
+  if(!ok){falhas++;console.log('FALHA | memória no estado_texto\n'+a.slice(-600));}else console.log('OK   | memória aprovada entra no estado_texto (e some quando vazia)');
+}
+console.log(falhas?('\nFALHAS: '+falhas):'\nTODOS OK');
