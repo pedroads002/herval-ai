@@ -22,5 +22,11 @@ with ficha as (
        select 1 from public.tarefas
         where lead_id = $1::int and regra = 'Helô travada - repetição barrada' and status = 'Pendente')
   returning id
+), custo as (
+  -- Uma linha por resposta gerada pelo modelo: conta chamadas por lead e por dia
+  -- (é o que explica um pico de gasto). Tokens exatos só pelo coletor (futuro).
+  insert into public.helo_custo (execucao_id, lead_id, clinica_id, barrada, mensagem_chars, resposta_chars)
+  select $11::text, $1::int, (select clinica_id from public.leads where id = $1::int), $9::boolean, $12::int, $13::int
+  returning id
 )
 select lead_id from ficha;
