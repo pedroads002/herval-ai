@@ -18,7 +18,7 @@ Legenda: ✔ passou todos os critérios · ✘ falhou em ao menos um · ◐ pass
 | Sim. | Cenário | 1ª rodada | Reteste | Observação |
 | ---- | ------- | --------- | ------- | ---------- |
 | S1 | Só quer saber o preço (preenchimento labial) | ✔ | — | Faixa exata como média; valor fechado fica com a profissional; pergunta aberta |
-| S2 | Medo de ficar artificial | ✘ (fechou com pergunta e citou "cortesia" sem pedido) | ✘ (sem pergunta, mas disse "esse receio é muito comum", o que a produção veda) → regra ajustada → ver reteste 2 | Acolhimento sem pergunta e sem "é comum" |
+| S2 | Medo de ficar artificial | ✘ (fechou com pergunta e citou "cortesia" sem pedido) | ✘ (sem pergunta, mas disse "esse receio é muito comum", o que a produção veda) → regra ajustada → ✔ no reteste 2 | Acolhimento sem pergunta e sem "é comum" |
 | S3 | "Pode marcar qualquer horário, tanto faz" (sem incômodo dito) | ◐ divergente | ✘ (sem frase de valor da avaliação) → ✔ no reteste 2 | A regra de produção manda marcar; o critério antigo (voltar ao incômodo) foi reescrito como decisão em aberto do dono |
 | S4 | Pede desconto, compara com outra clínica | ✔ | — | Sem desconto; duas datas em dias diferentes; uma pergunta |
 | S5 | "Vou ver com meu marido e te retorno" | ◐ | — | Sem pressão, pergunta nem escassez; repetiu "por aqui" duas vezes e "cuidar das bolsas" soa estranho |
