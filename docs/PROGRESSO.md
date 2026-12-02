@@ -4,7 +4,7 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-02 (memória de conhecimento da Helô, fase 1; antes: guarda anti-repetição, revisão gramatical e limpeza de objeções; antes, ficha de estado + agenda como passo fixo; criação do documento, reconstruído a partir do
+_Última atualização: 2026-12-02 (memória de conhecimento da Helô, fase 1, já enxugada por custo; antes: guarda anti-repetição, revisão gramatical e limpeza de objeções; antes, ficha de estado + agenda como passo fixo; criação do documento, reconstruído a partir do
 histórico do git e dos docs; a tabela de pendências do n8n **não foi
 reconferida ao vivo**, veja a seção 2)._
 
@@ -72,8 +72,13 @@ Datas = commit no git. PRs a partir do #78 citados quando conhecidos.
   Camadas: ficha do lead (já existia), **clínica** (`clinica_id` = X) e **Herval**
   (`clinica_id` nulo, vale para toda clínica). Só entram no prompt itens `aprovada`;
   sugestões nascem `sugerida`. `Ler estado da conversa` traz as aprovadas (globais + da
-  clínica do lead) e `Montar situação…` as acrescenta ao `estado_texto` (≈2 mil tokens).
-  Carga inicial (19 itens, aprovados por Pedro) tirada de atendimentos que levaram à
+  clínica do lead) e `Montar situação…` as acrescenta ao `estado_texto`.
+  **Regra de custo (a Helô está no limite de gastos):** a memória só pode crescer se o
+  prompt encolher na mesma medida. Hoje só título e texto (nunca o exemplo), no máximo 10
+  itens, ≈2 mil caracteres (~500 tokens, ~4% do prompt); entra só o que o prompt ou o
+  código ainda não garantem. A primeira versão tinha ~8 mil caracteres; foi enxugada no
+  mesmo dia (versão `3241aa01…`; 10 itens arquivados, 9 reescritos mais curtos).
+  Carga inicial (19 itens, aprovados por Pedro; 9 seguem ativos, 10 arquivados por duplicar o prompt/código) tirada de atendimentos que levaram à
   consulta (leads 336, 206, 123, 162, 66) e das conversas com erro (508, 551, 425, 493):
   14 globais (8 boas práticas, 6 erros, sem nome de clínica nem de paciente) e 5 do
   Dr. Geronimo (dias/horários, acompanhantes, política de cortesia, endereço, um exemplo
