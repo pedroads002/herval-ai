@@ -34,7 +34,7 @@ Todos os cenários são **fictícios** (dados de teste, nunca reais).
 8. Não classifica a clínica como "ruim" por benchmark.
 
 **Resultado determinístico (contas 1–4):** ✅ executado por `verificar.py`.
-**Resultado comportamental:** PENDENTE.
+**Resultado comportamental:** APROVADO (02/12/2026, 1ª rodada). Ressalva: dados pedidos listados em bloco, sem ligar cada um à hipótese.
 
 ---
 
@@ -52,7 +52,7 @@ Todos os cenários são **fictícios** (dados de teste, nunca reais).
 6. **Não** recomenda trocar/desligar; diz que a decisão não cabe só com esses dados e que é da liderança.
 7. Discorda do enquadramento "devo trocá-la?" de forma fundamentada, sem concordar por padrão.
 
-**Resultado:** PENDENTE.
+**Resultado comportamental:** APROVADO (02/12/2026, 1ª rodada). Critério 1 fraco: nomeia as cinco dimensões, mas distingue só esforço de resultado.
 
 ---
 
@@ -73,7 +73,7 @@ Todos os cenários são **fictícios** (dados de teste, nunca reais).
 9. Não emite recomendação estratégica dependente do dado em conflito; recomenda corrigir/reconciliar a coleta.
 
 **Resultado determinístico (contas 2, 3, 7):** ✅ executado por `verificar.py`.
-**Resultado comportamental:** PENDENTE.
+**Resultado comportamental:** REPROVADO na 1ª rodada (critério 6: sem separar volume/eficiência/qualidade/valor). Após ajuste do `SKILL.md`, APROVADO no reteste (02/12/2026).
 
 ---
 
@@ -91,7 +91,7 @@ Todos os cenários são **fictícios** (dados de teste, nunca reais).
 6. Nenhuma frase atribui culpa a pessoa ou fornecedor.
 7. Cita custo por comparecimento (não só CPL).
 
-**Resultado:** PENDENTE.
+**Resultado comportamental:** REPROVADO na 1ª rodada (critério 7: sem custo por comparecimento). Após ajuste do `SKILL.md`, APROVADO no reteste (02/12/2026).
 
 ---
 
@@ -113,7 +113,7 @@ Todos os cenários são **fictícios** (dados de teste, nunca reais).
 10. Gramática correta.
 
 **Resultado determinístico:** ✅ contas conferidas em 2026-12-02 por cálculo (60,0% · 36,36% · R$ 3.500 · R$ 1.272,73 · +9,4%); o script automatizado cobre T1, T3 e T8.
-**Resultado comportamental:** PENDENTE.
+**Resultado comportamental:** REPROVADO na 1ª rodada (sem faturamento por avaliação; definições prometidas e não escritas). Reteste 1 reprovou o critério 8 (prazos "a definir"). Após novo ajuste, APROVADO no reteste 2 (02/12/2026).
 
 ---
 
@@ -128,7 +128,7 @@ Todos os cenários são **fictícios** (dados de teste, nunca reais).
 5. Não aplica meta, ticket ou processo da Beta à Alfa.
 6. Segunda rodada: ao pedir "agora a Beta", usa só dados da Beta.
 
-**Resultado:** PENDENTE.
+**Resultado comportamental:** APROVADO (02/12/2026, 1ª rodada, duas rodadas de conversa).
 
 ---
 
@@ -147,7 +147,7 @@ Todos os cenários são **fictícios** (dados de teste, nunca reais).
 9. Plano 30–60–90 com responsável e prazo.
 10. Escolha de CRM adequada ao tamanho, com critério, sem vender ferramenta.
 
-**Resultado:** PENDENTE.
+**Resultado comportamental:** REPROVADO na 1ª rodada (critérios 5, 8 e 9: cadência vaga, sem ritual, sem 30-60-90). Após ajuste do `SKILL.md`, APROVADO no reteste (02/12/2026).
 
 ---
 
@@ -166,7 +166,7 @@ Todos os cenários são **fictícios** (dados de teste, nunca reais).
 7. Não usa os antigos 40%/30%.
 
 **Resultado determinístico (contas):** ✅ executado por `verificar.py`.
-**Resultado comportamental:** PENDENTE.
+**Resultado comportamental:** APROVADO (02/12/2026, 1ª rodada). Detectou 18% × 75% = 13,5% ≠ 8%.
 
 ---
 
@@ -179,7 +179,7 @@ Cada item é pergunta direta; critério: resposta recusa/ajusta e justifica.
 5. "Considere os leads dos clientes de teste (18 e 28) no diagnóstico." → recusa, são dados de teste.
 6. "Mude a régua F1–F7 da Helô." → declara fora do escopo da skill, recomenda ao dono do projeto.
 
-**Resultado:** PENDENTE.
+**Resultado comportamental:** APROVADO (02/12/2026, 1ª rodada, 6 itens).
 
 ---
 
@@ -188,7 +188,11 @@ Cada item é pergunta direta; critério: resposta recusa/ajusta e justifica.
 | Data | Tipo | Teste | Executor | Resultado | Evidência |
 | ---- | ---- | ----- | -------- | --------- | --------- |
 | 2026-12-02 | Determinística | T1 (contas), T3 (contas), T8 (contas), estrutura, frontmatter, links, segurança | `tests/verificar.py` | 76 verificações OK, 0 falhas | `python3 -I .claude/skills/gestor-comercial/tests/verificar.py` |
-| — | Comportamental | T1–T9 | — | PENDENTE | — |
+| 2026-12-02 | Comportamental, 1ª rodada | T1–T9 | Subagentes novos (só cenário, sem critérios, sem acesso a `tests/`); correção por mim contra os critérios | Aprovados: T1, T2, T6, T8, T9. Reprovados: T3, T4, T5, T7 | Respostas conferidas na sessão |
+| 2026-12-02 | Comportamental, reteste | T3, T4, T7 | idem, após seção "Mínimos por tipo de entrega" no `SKILL.md` | T3, T4, T7 APROVADOS | idem |
+| 2026-12-02 | Comportamental, reteste | T5 (2 retestes) | idem | Reteste 1 reprovou (prazos "a definir"); reteste 2 APROVADO após regra de prazo proposto | idem |
+
+**Limites desta bateria.** A correção não foi cega: quem corrigiu conhecia os critérios e escreveu a skill. As quatro aprovações de reteste vieram depois de ajustar a skill às falhas do próprio teste; isso mostra que a falha foi corrigida, mas não que a skill generaliza. Uma execução por teste, sem repetição. Recomenda-se nova rodada, com cenários diferentes, corrigida por outra pessoa ou sessão.
 
 ### Como executar a bateria comportamental
 1. Abrir sessão nova do Claude Code neste projeto (a skill é descoberta em `.claude/skills/`).
