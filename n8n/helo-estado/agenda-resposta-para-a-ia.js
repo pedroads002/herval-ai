@@ -93,7 +93,18 @@ function hhmm(valor) {
   return String(valor == null ? "" : valor).slice(0, 5);
 }
 const dias = Array.isArray(clinica.agenda_dias_semana) ? clinica.agenda_dias_semana.map(Number) : [];
-const duracao = Number(clinica.duracao_minutos) > 0 ? Number(clinica.duracao_minutos) : 40;
+// A duracao vem do cadastro da especialidade (cada clinica/procedimento tem a
+// sua). Sem ela nao ha padrao: nenhum horario e calculado nem oferecido.
+const duracao = Number(clinica.duracao_minutos) > 0 ? Number(clinica.duracao_minutos) : 0;
+if (!duracao) {
+  return [{ json: {
+    sucesso: false,
+    operacao: "consultar",
+    motivo_tecnico: "duracao da consulta indefinida: especialidade do lead nao identificada",
+    horarios_livres: [],
+    mensagem: "Ainda não sei qual procedimento a pessoa quer avaliar, e a duração da consulta depende dele. NÃO ofereça horário agora: pergunte qual procedimento interessa e só depois consulte a agenda de novo."
+  } }];
+}
 const temIntervalo = Boolean(clinica.agenda_intervalo_inicio && clinica.agenda_intervalo_fim);
 const intervaloTexto = temIntervalo
   ? hhmm(clinica.agenda_intervalo_inicio) + " às " + hhmm(clinica.agenda_intervalo_fim)
@@ -195,5 +206,5 @@ return [{ json: {
   dias_sem_atendimento: diasFechados,
   mensagem: ocupados.length === 0
     ? "Nenhum compromisso nos próximos 14 dias. Ofereça horários seguindo as regras acima."
-    : "Estes são os horários já ocupados nos próximos 14 dias. Ofereça apenas horários livres que respeitem as regras acima."
+    : "Estes são os horários já ocupados nos próximos 14 dias. Ofereça apenas horários que respeitem as regras acima."
 } }];
