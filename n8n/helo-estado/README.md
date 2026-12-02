@@ -38,6 +38,9 @@ o pior caso é a Helô responder sem a ficha, nunca ficar muda.
 | `texto-do-agendamento-para-envio.js` | `Texto do agendamento para envio` |
 | `guarda-de-horarios-e-ficha.js` | `Guarda de horários e ficha` (também barra repetição) |
 | `gravar-ficha.sql` | `Gravar ficha da conversa` (e abre a tarefa quando uma repetição é barrada) |
+| `perfil-da-clinica.js` | `Perfil da clínica` (novo, entre `Montar situação…` e `Escolheu horário oferecido?`): monta, do cadastro, "o Dr. X"/"a Dra. Y", "ele/ela", gramática e se a avaliação é cortesia |
+| `conferir-endereco.js` | `Conferir endereço` (rua, número e pedaços lidos do endereço cadastrado; trava de palavras proibidas só troca por "cortesia" se a avaliação for cortesia) |
+| `prompt-supervisor.txt` | Prompt do `Supervisor1` (campo System Message). Sem nome de clínica escrito nele |
 
 Tabelas: `supabase/helo-estado.sql` (ficha do lead) e `supabase/helo-memoria.sql` (conhecimento aprovado, por clínica e global).
 
@@ -49,10 +52,15 @@ Rodam fora do n8n, com `luxon` (o mesmo que o n8n usa nos nós Code):
 # luxon fica numa pasta temporária, fora do package.json do projeto
 mkdir -p /tmp/luxon-testes && (cd /tmp/luxon-testes && npm i luxon)
 cd n8n/helo-estado/testes
-for t in test_slots test_n3 test_n6 test_n12; do NODE_PATH=/tmp/luxon-testes/node_modules node $t.js | tail -1; done
+for t in test_slots test_n3 test_n6 test_n12 test_perfil test_conferir_endereco; do NODE_PATH=/tmp/luxon-testes/node_modules node $t.js | tail -1; done
 ```
 
+`test_perfil` renderiza o prompt para as clínicas 39, 18 e 28 e confere que não sobra nada do Dr. Geronimo fora da 39.
+`test_conferir_endereco` aceita o caminho do código antigo do nó para provar que a clínica 39 se comporta igual.
+
 ## Reverter
+
+Fase 2 (sem nada fixo de clínica): rascunho `0578c9a3-ac91-47a7-b93d-c408a74de862`, ainda não publicado; a versão ativa segue sendo `f1ef1033-872d-4acf-97aa-a9eb8fe474cc`.
 
 No n8n, histórico do `Helô - base`: versão `3d66b310-fd4c-4d07-b59a-f06b6017fcc8` (antes da guarda anti-repetição e da revisão gramatical), `bc75664a-1f07-43a4-9527-e4ce8829f93d`
 (prompt corrigido, sem a ficha) ou `7703ae1a-4114-438b-8ddb-dc0241f6e5e7` (original).

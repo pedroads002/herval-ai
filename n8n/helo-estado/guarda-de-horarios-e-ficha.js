@@ -153,7 +153,13 @@ if (ofertadosUnicos.length >= 2 && texto !== "SILENCIO_TOTAL") {
 const acoesAntes = paraObjeto(estado.acoes);
 const acoes = Object.assign({}, acoesAntes);
 const agoraIso = agora.toISO();
-if (/mediterr/i.test(texto) || /maps\.app\.goo\.gl/i.test(texto)) acoes.endereco_enviado = acoesAntes.endereco_enviado || agoraIso;
+// "Endereço enviado": a resposta cita a rua do endereço CADASTRADO da clínica
+// (nada fixo de uma clínica aqui) ou traz o link do mapa.
+const enderecoCadastrado = String(seguro("Contexto e Travas").endereco || "");
+const ruaCadastrada = norm(enderecoCadastrado.split(/\s*[,;]\s*|\s+[-–—]\s+/)[0] || "")
+  .replace(/^(?:rua|r\.|avenida|av\.?|alameda|travessa|rodovia|estrada|praca|largo)\s+/, "").trim();
+const citouEndereco = ruaCadastrada.length >= 4 && norm(texto).indexOf(ruaCadastrada) !== -1;
+if (citouEndereco || /maps\.app\.goo\.gl/i.test(texto)) acoes.endereco_enviado = acoesAntes.endereco_enviado || agoraIso;
 if (/cortesia/i.test(texto)) acoes.cortesia_explicada = acoesAntes.cortesia_explicada || agoraIso;
 if (repeticao) { acoes.repeticoes_barradas = (Number(acoesAntes.repeticoes_barradas) || 0) + 1; acoes.ultima_repeticao_barrada = agoraIso; }
 
