@@ -4,7 +4,7 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-02 (fase 2 da memória multi-clínica pronta em rascunho; antes: agenda sem duração padrão; antes: memória de conhecimento da Helô, fase 1, já enxugada por custo; antes: guarda anti-repetição, revisão gramatical e limpeza de objeções; antes, ficha de estado + agenda como passo fixo; criação do documento, reconstruído a partir do
+_Última atualização: 2026-12-02 (rodada de ajustes do Atendimento: fila, filtros, áudios, scroll e carregamento; antes: fase 2 da memória multi-clínica pronta em rascunho; antes: agenda sem duração padrão; antes: memória de conhecimento da Helô, fase 1, já enxugada por custo; antes: guarda anti-repetição, revisão gramatical e limpeza de objeções; antes, ficha de estado + agenda como passo fixo; criação do documento, reconstruído a partir do
 histórico do git e dos docs; a tabela de pendências do n8n **não foi
 reconferida ao vivo**, veja a seção 2)._
 
@@ -67,6 +67,22 @@ Supabase antes de agir**, pois podem já ter sido resolvidas fora do repositóri
 Datas = commit no git. PRs a partir do #78 citados quando conhecidos.
 
 ### Dezembro/2026
+- **02/12** — **Atendimento, rodada de ajustes**: (1) fila: follow-up da régua
+  (F1–F7) e templates contam como retorno da clínica, então quem recebeu
+  follow-up sai de "Aguardando resposta"; filtros "Em Atendimento" e "Aguardando
+  Resposta" deixam de exigir etapa E última fala ao mesmo tempo (esvaziavam a
+  lista); ordem por mensagem mais recente em todas as seções; novo filtro por
+  etapa do funil. (2) áudios: o áudio do lead guardado no R2 não tocava porque
+  "Baixar do R2" não entrega o vínculo de item e a resposta quebrava (workflow
+  `Helô - Mídia do atendimento` corrigido e publicado); `Helô - base` passa a
+  gravar `midia_id` das mídias enviadas pelo celular da clínica (publicado);
+  player com 1x/1,5x/2x; rota de mídia aceita `Range`. (3) scroll: o chat não
+  volta mais ao fim a cada atualização de 10 s. (4) `loading.tsx` no painel para
+  retorno imediato ao clicar. **Em aberto:** áudios do CRC anteriores a hoje não
+  têm id (não tocam); guardar mídia do CRC no R2 exige liberar o workflow
+  `Helô - Guardar mídia` no MCP; áudio do lead antigo fora do R2 (18) depende da
+  Evolution; medir a lentidão real dos cliques (o `layout` do painel consulta o
+  banco a cada navegação).
 - **02/12** — **Fase 3 (tela de aprovação e sugestões automáticas) DESCARTADA pelo dono.** Chegou a ser feita e foi desfeita por inteiro: código do painel revertido e migration `helo_memoria_aprovacao_desfeita` (tirou políticas, função e coluna `aprova_memoria_helo`; `helo_memoria` voltou a ser só do n8n, sem acesso do painel). Nada foi criado no n8n. A memória segue sendo mantida por SQL.
 - **02/12** — **Fase 2: Helô sem nada fixo de uma clínica (PUBLICADA em 02/12)**. `Helô - base`: versão ativa `0578c9a3…`; para reverter, publicar `f1ef1033…`. O que mudou: (1) `Contexto e Travas` passou a trazer `nome_exibicao`; (2) nó novo `Perfil da clínica` (`perfil-da-clinica.js`) monta do cadastro "o Dr. Geronimo"/"a Dra. X", "ele/ela", o aviso de gramática e `gratuita` (avaliação = cortesia); (3) o prompt do `Supervisor1` (`prompt-supervisor.txt`) usa esses campos: saíram os 15 "Dr. Geronimo", os dois `/geronimo/i` e o "ele" fixo; os trechos de cortesia/vagas só entram se a avaliação é cadastrada como cortesia (clínica que cobra recebe "siga Sobre a avaliação inicial"); (4) `Conferir endereço` não tem mais "Mediterrâneo 290 … Jardim do Mar": rua, número e pedaços saem do endereço cadastrado, e a troca de "gratuito" por "cortesia" só vale para avaliação cadastrada como cortesia (senão a frase sai); (5) a guarda marca "endereço enviado" pela rua cadastrada em vez de `/mediterr/`. Provas: o prompt renderizado da clínica 39 é idêntico, byte a byte, ao anterior; as clínicas 18 e 28 não carregam nada do Dr. Geronimo; `Conferir endereço` dá o mesmo resultado do código antigo em 11 casos reais da 39; todos os testes anteriores seguem OK (`testes/test_perfil.js`, `test_conferir_endereco.js`). **Ainda fixo de clínica (fora do escopo):** o sub-workflow `Helô - Agenda` tem `clinicaId === 39` (cor, título e descrição do evento do Dr. Geronimo), e `especialidades.ativa` é global (pausar um procedimento pausa para todas as clínicas). **Falta:** acompanhar as primeiras conversas reais (39 e as clínicas de teste 18 e 28) para ver se algo saiu diferente.
 - **02/12** — **Agenda sem duração padrão** (`Helô - Agenda (Google Calendar)`, versão `2669d2b7…`; reverter: `bf87a1eb…`). Regra do dono: a duração da consulta é de cada clínica e procedimento, não existe padrão. Removido o `DURACAO_PADRAO = 40` dos nós `Validar pedido de criacao` e `Validar pedido de reagendamento` e o `: 40` de `Resposta para a IA`. Quando a duração não pode ser resolvida (clínica com mais de uma especialidade ativa e lead sem interesse registrado): a consulta de horários não calcula nada e devolve "pergunte qual procedimento", e criar/reagendar recusam com a mesma pergunta; nada é marcado com duração inventada. Testado localmente (sem duração, 60 e 90 min). Memória global nova (id 20, "Duração da consulta é de cada clínica e procedimento"), seed em `supabase/helo-memoria.sql`. **Cadastro também sem padrão:** migration `especialidades_duracao_sem_padrao` (tirou o `default 40` da coluna; `supabase/especialidades-duracao-sem-padrao.sql`), formulário de procedimento novo chega com a duração vazia e obrigatória (`ListaEspecialidades.tsx`), e o painel de agenda (`PainelAgenda.tsx`) mostra só a hora de início quando não há duração, em vez de somar 40. **Atenção:** dos procedimentos cadastrados só Blefaroplastia (60) e Diástase Abdominal (60) têm duração conferida; os demais estão com 40 (e Harmonização Corporal com 30) do catálogo inicial, provisórios, e precisam ser revisados por clínica antes de entrar em atendimento. A clínica de teste 18 tem 3 procedimentos ativos (Blefaroplastia, Cervicoplastia, Clareamento Dental): lead sem interesse registrado cai no caso "pergunte o procedimento".

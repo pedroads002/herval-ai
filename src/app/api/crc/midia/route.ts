@@ -199,10 +199,39 @@ export async function GET(request: Request) {
   const bytes = Buffer.from(resultado.base64, "base64");
   if (bytes.length === 0) return recusar("Arquivo vazio.", 404);
 
-  return new Response(new Uint8Array(bytes), {
+  // Safari e a barra de progresso pedem o arquivo em pedaços (Range). Sem
+  // responder 206, o áudio não toca no Safari e não dá para avançar.
+  const cabecalhos: Record<string, string> = { "accept-ranges": "bytes" };
+  let status = 200;
+  let corpo = bytes;
+  const pedido = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") ?? "");
+  if (pedido && (pedido[1] !== "" || pedido[2] !== "")) {
+    let inicio: number;
+    let fim: number;
+    if (pedido[1] === "") {
+      inicio = Math.max(0, bytes.length - Number(pedido[2]));
+      fim = bytes.length - 1;
+    } else {
+      inicio = Number(pedido[1]);
+      fim = pedido[2] === "" ? bytes.length - 1 : Math.min(Number(pedido[2]), bytes.length - 1);
+    }
+    if (inicio > fim || inicio >= bytes.length) {
+      return new Response(null, {
+        status: 416,
+        headers: { "content-range": `bytes */${bytes.length}` },
+      });
+    }
+    status = 206;
+    corpo = bytes.subarray(inicio, fim + 1);
+    cabecalhos["content-range"] = `bytes ${inicio}-${fim}/${bytes.length}`;
+  }
+
+  return new Response(new Uint8Array(corpo), {
+    status,
     headers: {
+      ...cabecalhos,
       "content-type": tipo,
-      "content-length": String(bytes.length),
+      "content-length": String(corpo.length),
       // Impede o navegador de adivinhar um tipo diferente do declarado, que
       // desfaria a conferência acima.
       "x-content-type-options": "nosniff",
