@@ -60,7 +60,7 @@ for t in test_slots test_n3 test_n6 test_n12 test_perfil test_conferir_endereco;
 
 ## Reverter
 
-Fase 2 (sem nada fixo de clínica): rascunho `0578c9a3-ac91-47a7-b93d-c408a74de862`, ainda não publicado; a versão ativa segue sendo `f1ef1033-872d-4acf-97aa-a9eb8fe474cc`.
+Fase 2 (sem nada fixo de clínica): publicada em 02/12 como `0578c9a3-ac91-47a7-b93d-c408a74de862`; para reverter, publicar `f1ef1033-872d-4acf-97aa-a9eb8fe474cc`.
 
 No n8n, histórico do `Helô - base`: versão `3d66b310-fd4c-4d07-b59a-f06b6017fcc8` (antes da guarda anti-repetição e da revisão gramatical), `bc75664a-1f07-43a4-9527-e4ce8829f93d`
 (prompt corrigido, sem a ficha) ou `7703ae1a-4114-438b-8ddb-dc0241f6e5e7` (original).
