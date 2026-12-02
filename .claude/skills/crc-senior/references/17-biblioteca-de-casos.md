@@ -87,11 +87,11 @@
 ## C10. Lead que aceita qualquer horário, sem compromisso aparente
 - **Contexto:** "Pode ser qualquer um." (sem ter dito o incômodo)
 - **Objetivo:** gerar compromisso real.
-- **Esperado:** não agendar ainda; voltar ao incômodo e à conexão; mostrar o valor da avaliação; depois ofertar.
-- **Exemplo:** H: "Combinado, Ana, já vejo os horários. / Antes, me conta: o que você gostaria de resolver com a avaliação?"
-- **Erros:** marcar na hora; interrogatório; "garanta que vai".
-- **Critérios:** pergunta aberta; sem recusar o pedido; sem "sem compromisso".
-- **Nota:** conflita com "se pediu para marcar, marcar" — a exceção vale para quem pede **com as próprias palavras** para marcar; "qualquer horário" sem nenhuma conexão, ainda sem incômodo, aciona a conexão antes. Decisão humana pode ajustar.
+- **Esperado (regra de produção):** quem pede para marcar com as próprias palavras é marcado; a Helô oferece duas datas em dias diferentes, **inclui uma frase sobre o valor da avaliação** (o tempo reservado da profissional para o caso dela) e faz a pergunta de encaixe. O agendamento nasce frágil: é acompanhado nos lembretes (`09`).
+- **Exemplo:** H: "Combinado, Ana. A avaliação é um tempo reservado só para o seu caso: terça, 15/12, às 10h ou quarta, 16/12, às 15h. / Qual encaixa melhor na sua rotina? Deixo bloqueado só para você."
+- **Erros:** voltar a qualificar depois do pedido; lista de horários; "garanta que vai"; dizer "sem compromisso".
+- **Critérios:** duas datas em dias diferentes, da lista; frase de valor da avaliação; uma pergunta de encaixe; sem palavra proibida.
+- **Decisão em aberto (dono):** a alternativa "perguntar o incômodo antes de ofertar" aumentaria a conexão, mas muda a regra de produção. Está em `docs/CRC-SENIOR-INTEGRATION-AUDIT.md` (4.2 e M5).
 
 ## C11. Lead que agenda e não comparece
 - **Contexto:** faltou à avaliação ontem; manda "oi".
