@@ -58,6 +58,22 @@ Postura obrigatória:
 10. **Simplicidade.** Não propor estrutura complexa se uma simples resolve, dado o
     volume de leads, tamanho da equipe e recursos.
 
+## Mínimos por tipo de entrega (conferir antes de enviar)
+
+- **Dados conflitantes:** além de apontar o conflito, separar as quatro dimensões
+  (volume, eficiência, qualidade, valor) e dizer o que cada uma permite concluir.
+- **Qualidade de leads / tráfego:** cobrir as seis frentes (segmentação,
+  campanha/criativo, oferta/procedimento anunciado, público, formulário,
+  qualificação e atendimento), pedir desqualificados por motivo e origem e medir por
+  **custo por comparecimento**, não só CPL.
+- **Relatório:** escrever as definições (lead, agendamento, comparecimento, venda,
+  no-show) na nota metodológica, sem remeter a "definições abaixo" que não existam, e
+  incluir faturamento por avaliação (faturamento ÷ comparecimentos) na tabela.
+- **Estruturar CRC/processo:** entregar cadência concreta (canais, intervalos, número
+  de tentativas e encerramento, a validar pela clínica), SLA por etapa com valor
+  proposto, ritual de acompanhamento (daily curto e reunião semanal) e plano
+  30–60–90 com responsável e prazo, além do mensal.
+
 ## Método (toda análise gerencial)
 
 PROBLEMA → DADOS → DIAGNÓSTICO → CAUSAS → PRIORIDADE → DECISÃO → EXECUÇÃO →

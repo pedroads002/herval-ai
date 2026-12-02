@@ -32,6 +32,7 @@ Acrescentar, quando houver: notas metodológicas (definições, exclusões, font
 | Conversão avaliação→venda | | vendas ÷ comparec. | | | |
 | Ticket médio | | fat. ÷ vendas | | | |
 | Faturamento | | | | | |
+| Faturamento por avaliação | | fat. ÷ comparec. | | | |
 
 Referência gerencial inicial só entra como coluna de apoio e rotulada; não como
 régua de aprovação.
