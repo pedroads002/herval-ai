@@ -53,18 +53,22 @@ const bx=r('ficha não vira "agendado" ao barrar','Obrigada, Maria. Só para eu 
 if(bx.estado_novo.situacao!=='oferecido'){falhas++;console.log('FALHA | situação mudou para '+bx.estado_novo.situacao);}
 
 
-// --- no máximo duas opções ---
+// --- duas opções em dias diferentes ---
 {
-  const lv=[slot('2026-12-15','10:00','terça'),slot('2026-12-15','10:30','terça'),slot('2026-12-15','11:00','terça'),slot('2026-12-16','15:00','quarta')];
-  const rodar=(saida)=>run('../guarda-de-horarios-e-ficha.js',NOW,{'Montar situação e detectar escolha':{livres:lv,oferecidos_validos:[],agenda_ok:true,tem_ativo:false,lead_id:573},'Ler estado da conversa':{},'Mensagem Completa':{mensagem_completa:'manhã'}},{output:saida})[0].json;
-  let x=rodar('Entendo, Eni. Então para você fica melhor de manhã.\n\nNa terça, tenho 10h, 10h30 ou 11h. Qual desses encaixa melhor na sua rotina?');
-  let ok=x.limitou_opcoes===true&&x.output.startsWith('Entendo, Eni.')&&x.output.includes('terça, 15/12, às 10h ou terça, 15/12, às 10h30')&&!x.output.includes('11h')&&JSON.parse(x.estado_novo.horarios).length===2;
-  if(!ok){falhas++;console.log('FALHA | 3 opções no mesmo dia -> '+x.output);}else console.log('OK   | 3 opções no mesmo dia viram 2 e o acolhimento fica');
+  const lv=[slot('2026-12-15','10:00','terça'),slot('2026-12-15','10:30','terça'),slot('2026-12-15','11:00','terça'),slot('2026-12-15','15:00','terça'),slot('2026-12-16','15:00','quarta'),slot('2026-12-17','11:00','quinta')];
+  const rodar=(saida,livres2)=>run('../guarda-de-horarios-e-ficha.js',NOW,{'Montar situação e detectar escolha':{livres:livres2||lv,oferecidos_validos:[],agenda_ok:true,tem_ativo:false,lead_id:573},'Ler estado da conversa':{},'Mensagem Completa':{mensagem_completa:'manhã'}},{output:saida})[0].json;
+  const chk=(nome,ok,x)=>{ if(!ok){falhas++;console.log('FALHA | '+nome+' -> '+x.output.replace(/\n/g,' / '));}else console.log('OK   | '+nome); };
+  let x=rodar('Entendo, Eni.\n\nNa terça, tenho 10h, 10h30 ou 11h. Qual desses encaixa melhor na sua rotina?');
+  chk('3 horários no mesmo dia -> 2 datas diferentes, manhã preferida', x.limitou_opcoes===true&&x.output.startsWith('Entendo, Eni.')&&x.output.includes('terça, 15/12, às 10h ou quinta, 17/12, às 11h')&&JSON.parse(x.estado_novo.horarios).length===2, x);
+  x=rodar('Tenho terça, 15/12, às 10h ou terça, 15/12, às 11h. Qual encaixa melhor?');
+  chk('2 horários no mesmo dia -> segunda opção vira outro dia', x.limitou_opcoes===true&&x.output.includes('terça, 15/12, às 10h ou quinta, 17/12, às 11h'), x);
   x=rodar('Tenho terça, 15/12, às 10h ou quarta, 16/12, às 15h. Qual encaixa melhor?');
-  ok=!x.limitou_opcoes&&x.output.startsWith('Tenho terça, 15/12, às 10h ou quarta');
-  if(!ok){falhas++;console.log('FALHA | 2 opções devem passar intactas -> '+x.output);}else console.log('OK   | 2 opções passam intactas');
+  chk('2 datas diferentes passam intactas', !x.limitou_opcoes&&x.output.startsWith('Tenho terça, 15/12, às 10h ou quarta'), x);
   x=rodar('Tenho terça, 15/12, às 10h, terça, 15/12, às 11h ou quarta, 16/12, às 15h.');
-  ok=x.limitou_opcoes===true&&JSON.parse(x.estado_novo.horarios).length===2;
-  if(!ok){falhas++;console.log('FALHA | 3 opções em dias diferentes -> '+x.output);}else console.log('OK   | 3 opções em dias diferentes viram 2');
+  chk('3 horários, 2 dias -> mais próximo + o mais próximo de outro dia', x.limitou_opcoes===true&&x.output.includes('terça, 15/12, às 10h ou quarta, 16/12, às 15h')&&!x.output.includes('às 11h'), x);
+  x=rodar('Tenho terça, 15/12, às 10h ou terça, 15/12, às 11h.',[slot('2026-12-15','10:00','terça'),slot('2026-12-15','11:00','terça')]);
+  chk('só existe um dia livre: mantém os dois horários do dia', x.limitou_opcoes===true&&x.output.includes('terça, 15/12, às 10h ou terça, 15/12, às 11h'), x);
+  x=rodar('Tenho terça, 15/12, às 10h.');
+  chk('uma opção só passa intacta', !x.limitou_opcoes, x);
 }
 console.log(falhas?('\nFALHAS: '+falhas):'\nTODOS OK');

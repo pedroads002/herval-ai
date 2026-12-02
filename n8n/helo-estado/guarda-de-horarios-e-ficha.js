@@ -94,31 +94,60 @@ if (repeticao) texto = "SILENCIO_TOTAL";
 
 // --- o que ela ofereceu / disse, para a ficha --------------------------------
 const tnorm = norm(texto);
-function horaRe(hhmm) { const h = String(Number(hhmm.slice(0, 2))); const mm = hhmm.slice(3); return new RegExp("(?:\\b" + h + "h" + (mm === "00" ? "(?!\\d)" : mm) + "|\\b" + pad(h) + ":" + mm + ")"); }
+// Cada horário citado pertence ao dia (data ou dia da semana) mencionado ANTES dele no
+// texto: em "terça, 15/12, às 10h ou quarta, 16/12, às 15h" o 10h é de terça e o 15h, de quarta.
 const ofertados = [];
 if (texto && texto !== "SILENCIO_TOTAL") {
-  livres.forEach((l) => {
-    const d = dataBr(l.data);
-    if (!horaRe(l.hora).test(tnorm)) return;
-    if (tnorm.indexOf(d) !== -1 || tnorm.indexOf(norm(l.dia_semana)) !== -1) ofertados.push({ iso: l.iso, data: l.data, hora: l.hora, dia_semana: l.dia_semana, rotulo: l.rotulo });
-  });
+  const reTok = /(\d{1,2})\/(\d{1,2})|\b(segunda|terca|quarta|quinta|sexta|sabado|domingo)\b|(\d{1,2})\s*(?:h|:)\s*(\d{2})?(?!\d)/g;
+  let ctx = null; const soltas = []; let t;
+  const casar = (c, hhmm) => {
+    if (!c) return null;
+    const cand = livres.filter((l) => l.hora === hhmm && ((c.data && dataBr(l.data) === c.data) || (!c.data && c.dow && norm(l.dia_semana) === c.dow)));
+    return cand.length ? cand[0] : null;
+  };
+  while ((t = reTok.exec(tnorm))) {
+    if (t[1]) { ctx = { dow: ctx ? ctx.dow : null, data: pad(t[1]) + "/" + pad(t[2]) }; }
+    else if (t[3]) { ctx = { dow: t[3], data: null }; }
+    else {
+      const hhmm = pad(t[4]) + ":" + (t[5] || "00");
+      const l = casar(ctx, hhmm);
+      if (l) ofertados.push({ iso: l.iso, data: l.data, hora: l.hora, dia_semana: l.dia_semana, rotulo: l.rotulo });
+      else if (!ctx) soltas.push(hhmm);
+    }
+  }
+  if (soltas.length && ctx) soltas.forEach((hhmm) => { const l = casar(ctx, hhmm); if (l) ofertados.push({ iso: l.iso, data: l.data, hora: l.hora, dia_semana: l.dia_semana, rotulo: l.rotulo }); });
 }
 const vistos = {}; let ofertadosUnicos = ofertados.filter((o) => { if (vistos[o.iso]) return false; vistos[o.iso] = true; return true; });
 
-// --- no máximo duas opções de horário --------------------------------------------
-// Fica com as duas mais próximas das que a Helô citou (já respeitam o que a pessoa
-// disse que pode). Os blocos de texto sem horário (acolhimento) são mantidos; os
-// blocos com horário viram uma única oferta com a pergunta de encaixe.
+// --- duas opções, em DIAS DIFERENTES -----------------------------------------------
+// A oferta ideal são duas datas/horários distintos (ex.: "terça, 15/12, às 10h ou quinta,
+// 17/12, às 11h"). Dois horários no mesmo dia ficam colados (a consulta é longa) e limitam
+// a escolha. Se a resposta cita 3 ou mais horários, ou dois no mesmo dia, a guarda refaz a
+// oferta: o horário mais próximo citado + o mais próximo citado em OUTRO dia; se todos são do
+// mesmo dia, o primeiro horário livre de outro dia, de preferência no mesmo período do dia
+// (manhã, tarde, noite). Os blocos sem horário (acolhimento) são mantidos.
 let limitouOpcoes = false;
-if (ofertadosUnicos.length > 2 && texto !== "SILENCIO_TOTAL") {
-  const duas = ofertadosUnicos.slice().sort((x, y) => new Date(x.iso).getTime() - new Date(y.iso).getTime()).slice(0, 2);
-  const oferta = "Tenho " + duas[0].rotulo + " ou " + duas[1].rotulo + ".\n\nQual encaixa melhor na sua rotina? Deixo bloqueado só para você.";
-  const reTemHora = /\d{1,2}\s*(?:h|:)\s*\d{0,2}/;
-  const blocos = texto.split(/\n\s*\n/);
-  const semHora = blocos.filter((b) => !reTemHora.test(b));
-  texto = (semHora.length ? semHora.join("\n\n") + "\n\n" : "") + oferta;
-  ofertadosUnicos = duas;
-  limitouOpcoes = true;
+if (ofertadosUnicos.length >= 2 && texto !== "SILENCIO_TOTAL") {
+  const porIso = (x, y) => new Date(x.iso).getTime() - new Date(y.iso).getTime();
+  const ord = ofertadosUnicos.slice().sort(porIso);
+  const s1 = ord[0];
+  const mesmoDia = ord.every((o) => o.data === s1.data);
+  if (ord.length > 2 || mesmoDia) {
+    let s2 = ord.find((o) => o.data !== s1.data) || null;
+    if (!s2) {
+      const periodo = (h) => { const n = Number(String(h).slice(0, 2)); return n < 12 ? "m" : n < 18 ? "t" : "n"; };
+      const depois = livres.filter((l) => l.data > s1.data);
+      s2 = depois.find((l) => periodo(l.hora) === periodo(s1.hora)) || depois[0] || livres.find((l) => l.data !== s1.data) || null;
+    }
+    const duas = (s2 ? [s1, s2] : ord.slice(0, 2)).sort(porIso);
+    const oferta = "Tenho " + duas[0].rotulo + " ou " + duas[1].rotulo + ".\n\nQual encaixa melhor na sua rotina? Deixo bloqueado só para você.";
+    const reTemHora = /\d{1,2}\s*(?:h|:)\s*\d{0,2}/;
+    const blocos = texto.split(/\n\s*\n/);
+    const semHora = blocos.filter((b) => !reTemHora.test(b));
+    texto = (semHora.length ? semHora.join("\n\n") + "\n\n" : "") + oferta;
+    ofertadosUnicos = duas.map((d) => ({ iso: d.iso, data: d.data, hora: d.hora, dia_semana: d.dia_semana, rotulo: d.rotulo }));
+    limitouOpcoes = true;
+  }
 }
 
 const acoesAntes = paraObjeto(estado.acoes);
