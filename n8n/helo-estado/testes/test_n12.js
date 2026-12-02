@@ -51,4 +51,20 @@ r('resposta diferente → passa','Que bom, Ana. Me conta o que mais te incomoda 
 r('sem histórico → passa','Só para eu deixar tudo certinho: sexta, 04/12, às 16h, correto?','Sim',[],'');
 const bx=r('ficha não vira "agendado" ao barrar','Obrigada, Maria. Só para eu deixar tudo certinho: quinta-feira, 03/12, às 16h, correto?','Obrigada',[conf],'confirmacao_repetida',{estado:{situacao_agendamento:'oferecido'},livres:[slot('2026-12-03','16:00','quinta')]});
 if(bx.estado_novo.situacao!=='oferecido'){falhas++;console.log('FALHA | situação mudou para '+bx.estado_novo.situacao);}
+
+
+// --- no máximo duas opções ---
+{
+  const lv=[slot('2026-12-15','10:00','terça'),slot('2026-12-15','10:30','terça'),slot('2026-12-15','11:00','terça'),slot('2026-12-16','15:00','quarta')];
+  const rodar=(saida)=>run('../guarda-de-horarios-e-ficha.js',NOW,{'Montar situação e detectar escolha':{livres:lv,oferecidos_validos:[],agenda_ok:true,tem_ativo:false,lead_id:573},'Ler estado da conversa':{},'Mensagem Completa':{mensagem_completa:'manhã'}},{output:saida})[0].json;
+  let x=rodar('Entendo, Eni. Então para você fica melhor de manhã.\n\nNa terça, tenho 10h, 10h30 ou 11h. Qual desses encaixa melhor na sua rotina?');
+  let ok=x.limitou_opcoes===true&&x.output.startsWith('Entendo, Eni.')&&x.output.includes('terça, 15/12, às 10h ou terça, 15/12, às 10h30')&&!x.output.includes('11h')&&JSON.parse(x.estado_novo.horarios).length===2;
+  if(!ok){falhas++;console.log('FALHA | 3 opções no mesmo dia -> '+x.output);}else console.log('OK   | 3 opções no mesmo dia viram 2 e o acolhimento fica');
+  x=rodar('Tenho terça, 15/12, às 10h ou quarta, 16/12, às 15h. Qual encaixa melhor?');
+  ok=!x.limitou_opcoes&&x.output.startsWith('Tenho terça, 15/12, às 10h ou quarta');
+  if(!ok){falhas++;console.log('FALHA | 2 opções devem passar intactas -> '+x.output);}else console.log('OK   | 2 opções passam intactas');
+  x=rodar('Tenho terça, 15/12, às 10h, terça, 15/12, às 11h ou quarta, 16/12, às 15h.');
+  ok=x.limitou_opcoes===true&&JSON.parse(x.estado_novo.horarios).length===2;
+  if(!ok){falhas++;console.log('FALHA | 3 opções em dias diferentes -> '+x.output);}else console.log('OK   | 3 opções em dias diferentes viram 2');
+}
 console.log(falhas?('\nFALHAS: '+falhas):'\nTODOS OK');

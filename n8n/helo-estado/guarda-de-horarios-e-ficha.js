@@ -103,7 +103,23 @@ if (texto && texto !== "SILENCIO_TOTAL") {
     if (tnorm.indexOf(d) !== -1 || tnorm.indexOf(norm(l.dia_semana)) !== -1) ofertados.push({ iso: l.iso, data: l.data, hora: l.hora, dia_semana: l.dia_semana, rotulo: l.rotulo });
   });
 }
-const vistos = {}; const ofertadosUnicos = ofertados.filter((o) => { if (vistos[o.iso]) return false; vistos[o.iso] = true; return true; }).slice(0, 3);
+const vistos = {}; let ofertadosUnicos = ofertados.filter((o) => { if (vistos[o.iso]) return false; vistos[o.iso] = true; return true; });
+
+// --- no máximo duas opções de horário --------------------------------------------
+// Fica com as duas mais próximas das que a Helô citou (já respeitam o que a pessoa
+// disse que pode). Os blocos de texto sem horário (acolhimento) são mantidos; os
+// blocos com horário viram uma única oferta com a pergunta de encaixe.
+let limitouOpcoes = false;
+if (ofertadosUnicos.length > 2 && texto !== "SILENCIO_TOTAL") {
+  const duas = ofertadosUnicos.slice().sort((x, y) => new Date(x.iso).getTime() - new Date(y.iso).getTime()).slice(0, 2);
+  const oferta = "Tenho " + duas[0].rotulo + " ou " + duas[1].rotulo + ".\n\nQual encaixa melhor na sua rotina? Deixo bloqueado só para você.";
+  const reTemHora = /\d{1,2}\s*(?:h|:)\s*\d{0,2}/;
+  const blocos = texto.split(/\n\s*\n/);
+  const semHora = blocos.filter((b) => !reTemHora.test(b));
+  texto = (semHora.length ? semHora.join("\n\n") + "\n\n" : "") + oferta;
+  ofertadosUnicos = duas;
+  limitouOpcoes = true;
+}
 
 const acoesAntes = paraObjeto(estado.acoes);
 const acoes = Object.assign({}, acoesAntes);
@@ -127,6 +143,7 @@ return [{
     ...entrada,
     output: texto,
     guarda_bloqueou: guardaBloqueou,
+    limitou_opcoes: limitouOpcoes || undefined,
     texto_antes_da_guarda: guardaBloqueou ? antes : undefined,
     repeticao_barrada: repeticao || undefined,
     texto_barrado: repeticao ? textoOriginal : undefined,
