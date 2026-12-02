@@ -78,9 +78,8 @@ Datas = commit no git. PRs a partir do #78 citados quando conhecidos.
   gravar `midia_id` das mídias enviadas pelo celular da clínica (publicado);
   player com 1x/1,5x/2x; rota de mídia aceita `Range`. (3) scroll: o chat não
   volta mais ao fim a cada atualização de 10 s. (4) `loading.tsx` no painel para
-  retorno imediato ao clicar. **Em aberto:** áudios do CRC anteriores a hoje não
-  têm id (não tocam); guardar mídia do CRC no R2 exige liberar o workflow
-  `Helô - Guardar mídia` no MCP; áudio do lead antigo fora do R2 (18) depende da
+  retorno imediato ao clicar. **Depois (mesmo dia):** `Helô - base` passou a guardar no R2 (via `Helô - Guardar mídia`, origem `crc`) a mídia enviada pelo celular da clínica, em ramo paralelo que não trava o fluxo; publicado. **Em aberto:** áudios do CRC anteriores a hoje não
+  têm id (não tocam); áudio do lead antigo fora do R2 (18) depende da
   Evolution; medir a lentidão real dos cliques (o `layout` do painel consulta o
   banco a cada navegação).
 - **02/12** — **Fase 3 (tela de aprovação e sugestões automáticas) DESCARTADA pelo dono.** Chegou a ser feita e foi desfeita por inteiro: código do painel revertido e migration `helo_memoria_aprovacao_desfeita` (tirou políticas, função e coluna `aprova_memoria_helo`; `helo_memoria` voltou a ser só do n8n, sem acesso do painel). Nada foi criado no n8n. A memória segue sendo mantida por SQL.
