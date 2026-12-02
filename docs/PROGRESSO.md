@@ -4,7 +4,7 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-02 (guarda anti-repetição e revisão gramatical na Helô; antes, ficha de estado + agenda como passo fixo; criação do documento, reconstruído a partir do
+_Última atualização: 2026-12-02 (guarda anti-repetição, revisão gramatical e limpeza de objeções na Helô; antes, ficha de estado + agenda como passo fixo; criação do documento, reconstruído a partir do
 histórico do git e dos docs; a tabela de pendências do n8n **não foi
 reconferida ao vivo**, veja a seção 2)._
 
@@ -46,7 +46,6 @@ Supabase antes de agir**, pois podem já ter sido resolvidas fora do repositóri
 | 0b | **Leads que ficaram no meio** | 551 Maria (confirmou quinta 03/12 16h, nada gravado, Helô repetiu a confirmação 3 vezes), 425 Cristiane (confirmou terça 01/12 9h30, nada gravado, pediu o endereço e não recebeu, lead em Nutrição), 533 Rita (avisou na manhã de 01/12 que não iria; Helô respondeu "não localizei consulta" e o lembrete de 2 h saiu mesmo assim; a equipe a moveu para Reagendamento), 493 Otoniel (a equipe propôs quarta, ele aceitou em 01/12 e ninguém respondeu; IA pausada). Quem fala é a Sandra/CRC. | CRC |
 | 0c | Lembrete e "não localizei consulta" no mesmo dia | Rita (533): a consulta era hoje às 15h30 e a Helô disse que não havia consulta futura, e o lembrete de 2 h saiu depois de ela avisar que não viria. Vale conferir se a consulta do dia entra na busca de "consulta futura" e se o lembrete respeita o aviso de ausência. Não investigado. | n8n |
 | 0d | Lead de pós-operatório parado numa etapa do funil | Márcio (531) recebeu o F2 em 01/12 porque estava em F2 sem ter agendamento no banco. A régua está certa (só Em Contato → F7 → Nutrição); o problema é o lead estar na etapa errada. Conferir com o CRC, não mexer na régua. | CRC |
-| 0e | Respostas de objeção antigas no cadastro | `objecoes` tem linhas antigas que mandam falar "cancelamos sem custo", "parcelamos em até 12x" e oferecer resumo de valores, o que o prompt proíbe. Entram no prompt da Helô. Não alterado; decidir se apaga. | Supabase |
 | 1 | **Envio manual do CRC** (workflow já aparece **ativo** no n8n em 01/12; conferir só credencial e variáveis) | Criar a credencial Header Auth `Painel Helô - envio manual` no n8n (o nó já a referencia, vazia); preencher `N8N_ENVIO_URL` e `N8N_ENVIO_TOKEN` no `.env.local` **e na Vercel**; ativar o workflow `Helô - Envio manual do CRC`. Sem isso a tela avisa "envio não configurado". | §13 |
 | 2 | **Áudio e imagem sem credencial OpenAI** | `OpenAI5` (transcrição) e `OpenAI` (descrição de imagem) sem credencial. O texto foi salvo trocando `Split de mensagens1` para Anthropic, mas a Anthropic não transcreve áudio. | §15 |
 | 3 | **Campo do CTWA** (clique em anúncio) | Pendente de um payload real de um clique em anúncio. | docs |
@@ -82,6 +81,9 @@ Datas = commit no git. PRs a partir do #78 citados quando conhecidos.
      → "independentemente" (cadastro da clínica 39); ponto/vírgula do endereço, "*Lembrete
      de Consulta *" (negrito quebrado), "bolsas de gordura  das", "Porém dessas" e uma
      frase com concordância errada nos templates; ponto final no follow-up F4 padrão.
+  3. **Objeções antigas apagadas** (6 linhas padrão, `clinica_id` nulo, ids 1–6, que mandavam
+     falar "cancelamos sem custo", "parcelamos em até 12x" e oferecer resumo de valores).
+     A clínica 39 mantém as suas 6 respostas próprias (uma por chave).
   A régua de follow-up (F1–F7) **não foi alterada**.
 - **01/12** — **Helô com ficha de estado e agenda como passo fixo** (n8n `Helô - base`,
   `Helô - Agenda`; código em `n8n/helo-estado/`, tabela em `supabase/helo-estado.sql`).
