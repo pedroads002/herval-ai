@@ -34,7 +34,13 @@ A Helô **nunca criou o agendamento**. O sucesso é do humano, mas ficou com a e
 | E10 | **Atribuição errada:** agendamento criado pela CRC aparece como "realizado pela Helô (IA)" | `agendamentos.id=58` | Métrica e registro |
 | E11 | **Lead sem resposta hoje:** 02/12 18:30 escreveu "passei na consulta com ele ontem" (a consulta era 30/11). Etapa Comparecimento: a Helô não responde | `mensagens.id=11781` | CRC |
 
-Causa de E2–E5 (**hipótese, não verificada**): a ferramenta de agenda falhou ou a lista não veio, e o prompt manda reconfirmar uma vez no erro; a guarda não barrou a repetição. A execução do n8n de 27/11 não foi lida.
+### Causa verificada nas execuções do n8n (leitura, 02/12)
+
+- **A execução do 508 já não existe:** o n8n só guarda execuções a partir de 27/11 às 22:38 UTC e o 508 conversou entre 05:17 e 09:57 UTC. A causa abaixo vem do **caso 533** (28/11, mesmo padrão e mesma janela), não do 508 em si.
+- **O `Helô - Agenda` falhou em todas as chamadas** de 27/11 (22:38 UTC) até 28/11 (~16:50 UTC), e de novo em 01/12. As 4 chamadas do 533 (10:21 a 10:29 UTC) terminaram em erro `credential-invalid`: *"The credential 'Google Calendar account' needs to be reconnected"* (o Google revogou o acesso ou o token expirou). Total de execuções com erro da Agenda no histórico: 96, a última em 01/12 às 19:39 UTC; desde então, sucesso.
+- **Sequência no 533:** a Helô chamou a ferramenta com `criar` e os dados certos (01/12 às 15h30); o nó `Checar conflito` falhou na credencial; sem confirmação, a Helô caiu no ramo de erro e **reconfirmou o mesmo horário três vezes**. O prompt manda reconfirmar **uma** vez e tentar de novo, nunca uma terceira (linha 179). A guarda anti-repetição não barrou as mensagens idênticas.
+- **O que isso explica no 508 (provável, não provado):** E4 e E5 (nunca criou, laço de confirmação) e E2 (as perguntas de agenda são o plano B do prompt quando a lista de horários não existe: "pergunte qual dia e período"). **Não explica** E3 (prometer encaixe sem lista), E6 (sem valor da avaliação) nem E7 (tom): esses são do prompt.
+- **O alerta não existiu:** nada avisou a CRC de que a agenda estava fora; a equipe só percebeu pela conversa. Provável causa da credencial (hipótese): a aplicação Google em modo de teste expira o token de atualização em 7 dias.
 
 ## 3. Casos iguais ou semelhantes (clínica 39, desde 15/11)
 
@@ -65,7 +71,9 @@ Passar cada caso por `17-biblioteca-de-casos.md` e `16-avaliacao-de-atendimentos
 
 ## 6. Propostas (sem aplicar)
 
-1. **Verificar a execução do n8n de 27/11** (ferramenta de agenda e lista de horários) antes de mexer no texto: se foi falha técnica, o ajuste é no código, não no prompt.
+1. **Credencial do Google Agenda (urgente):** reconectar e, se a aplicação Google estiver em modo de teste, publicá-la para o token não expirar em 7 dias; conferir se está válida hoje.
+1b. **Alerta à CRC quando a agenda falha:** abrir tarefa e avisar (o padrão já existe nos lembretes). Sem isso, o lead fica no laço até alguém ler a conversa.
+1c. **Falha da agenda:** o ramo de erro deve parar em 1 reconfirmação e passar para humano, em vez de repetir.
 2. **Guarda anti-repetição:** barrar mensagem igual a qualquer uma das 3 últimas do mesmo lead, não só a imediatamente anterior.
 3. **Rótulo do agendamento:** não gravar "realizado pela Helô (IA)" quando `fechado_por = CRC`; separar na métrica "fechado pela Helô" e "assumido pela CRC".
 4. **Roteiro da CRC** ao assumir: não afirmar nem negar ser IA, não culpar a Helô; frase sugerida: "Aqui é a Sandra, da equipe do Dr. Geronimo, passando para confirmar a sua avaliação."
