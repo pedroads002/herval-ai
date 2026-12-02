@@ -189,6 +189,28 @@ export function ehAtendimento(mensagem: Pick<Mensagem, "remetente">) {
 }
 
 /**
+ * Se a clínica já deu o seu retorno nesta mensagem, para decidir quem está
+ * "aguardando resposta".
+ *
+ * Além de IA e humano, conta a mensagem automática **de conversa**: follow-up
+ * da régua (F1–F7) e templates (confirmação, lembrete, reagendamento). Ali a
+ * clínica falou e a bola está com o lead; deixá-la de fora mantinha em
+ * "Aguardando resposta" todo lead que acabou de receber um follow-up.
+ *
+ * Seguem não contando os avisos de protocolo ("Trava ...": ninguém atendeu;
+ * "Áudio sem fala", "Imagem recebida": resposta padrão) e o erro de envio — o
+ * lead continua sem ninguém ter conversado com ele.
+ */
+export function ehRetornoDaClinica(
+  mensagem: Pick<Mensagem, "remetente" | "regra">,
+) {
+  if (ehAtendimento(mensagem)) return true;
+  if (mensagem.remetente.tipo !== "Automática") return false;
+  const regra = mensagem.regra ?? "";
+  return regra.startsWith("Follow-up F") || regra.startsWith("Template ");
+}
+
+/**
  * Agrupa a conversa por lead uma vez só. A tela abre um lead de cada vez, e
  * varrer as mensagens inteiras a cada abertura é o tipo de detalhe que só
  * incomoda quando a base cresce — o mesmo motivo de `indexarPorLead` existir

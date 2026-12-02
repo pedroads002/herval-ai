@@ -4,7 +4,7 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-01 (criação do documento, reconstruído a partir do
+_Última atualização: 2026-12-02 (rodada de ajustes do Atendimento: fila, filtros, áudios, scroll e carregamento; antes: fase 2 da memória multi-clínica pronta em rascunho; antes: agenda sem duração padrão; antes: memória de conhecimento da Helô, fase 1, já enxugada por custo; antes: guarda anti-repetição, revisão gramatical e limpeza de objeções; antes, ficha de estado + agenda como passo fixo; criação do documento, reconstruído a partir do
 histórico do git e dos docs; a tabela de pendências do n8n **não foi
 reconferida ao vivo**, veja a seção 2)._
 
@@ -42,7 +42,11 @@ Supabase antes de agir**, pois podem já ter sido resolvidas fora do repositóri
 
 | # | Pendência | Detalhe | Onde |
 | - | --------- | ------- | ---- |
-| 1 | **Envio manual do CRC não está ligado** | Criar a credencial Header Auth `Painel Helô - envio manual` no n8n (o nó já a referencia, vazia); preencher `N8N_ENVIO_URL` e `N8N_ENVIO_TOKEN` no `.env.local` **e na Vercel**; ativar o workflow `Helô - Envio manual do CRC`. Sem isso a tela avisa "envio não configurado". | §13 |
+| 0 | **Validar a Helô com lead real** | Olhar as primeiras execuções do `Helô - base` e do `Helô - Agenda`: erro em algum nó novo? a lista de horários livres veio? o lead que escolheu foi agendado sem pergunta extra? Se algo quebrar: reverter para a versão `bc75664a…`. | n8n |
+| 0b | **Leads que ficaram no meio** | 551 Maria (confirmou quinta 03/12 16h, nada gravado, Helô repetiu a confirmação 3 vezes), 425 Cristiane (confirmou terça 01/12 9h30, nada gravado, pediu o endereço e não recebeu, lead em Nutrição), 533 Rita (avisou na manhã de 01/12 que não iria; Helô respondeu "não localizei consulta" e o lembrete de 2 h saiu mesmo assim; a equipe a moveu para Reagendamento), 493 Otoniel (a equipe propôs quarta, ele aceitou em 01/12 e ninguém respondeu; IA pausada). Quem fala é a Sandra/CRC. | CRC |
+| 0c | Lembrete e "não localizei consulta" no mesmo dia | Rita (533): a consulta era hoje às 15h30 e a Helô disse que não havia consulta futura, e o lembrete de 2 h saiu depois de ela avisar que não viria. Vale conferir se a consulta do dia entra na busca de "consulta futura" e se o lembrete respeita o aviso de ausência. Não investigado. | n8n |
+| 0d | Lead de pós-operatório parado numa etapa do funil | Márcio (531) recebeu o F2 em 01/12 porque estava em F2 sem ter agendamento no banco. A régua está certa (só Em Contato → F7 → Nutrição); o problema é o lead estar na etapa errada. Conferir com o CRC, não mexer na régua. | CRC |
+| 1 | **Envio manual do CRC** (workflow já aparece **ativo** no n8n em 01/12; conferir só credencial e variáveis) | Criar a credencial Header Auth `Painel Helô - envio manual` no n8n (o nó já a referencia, vazia); preencher `N8N_ENVIO_URL` e `N8N_ENVIO_TOKEN` no `.env.local` **e na Vercel**; ativar o workflow `Helô - Envio manual do CRC`. Sem isso a tela avisa "envio não configurado". | §13 |
 | 2 | **Áudio e imagem sem credencial OpenAI** | `OpenAI5` (transcrição) e `OpenAI` (descrição de imagem) sem credencial. O texto foi salvo trocando `Split de mensagens1` para Anthropic, mas a Anthropic não transcreve áudio. | §15 |
 | 3 | **Campo do CTWA** (clique em anúncio) | Pendente de um payload real de um clique em anúncio. | docs |
 | 4 | **Testes do workflow nunca rodaram** | Os sete testes (§12) não rodaram: o `test_workflow` do n8n fixa todo nó com credencial. `Claude outputs/payloads_teste_whatsapp_helo.json` tem os payloads. | §12 |
@@ -63,8 +67,103 @@ Supabase antes de agir**, pois podem já ter sido resolvidas fora do repositóri
 Datas = commit no git. PRs a partir do #78 citados quando conhecidos.
 
 ### Dezembro/2026
-- **01/12** — Agenda: *Reagendamento* sai de "Aguardando horário". (`6c540ec`)
-- **26/11** — Clientes de teste (18 e 28) escondidos do painel. (`542ded6`, PR #89)
+- **02/12** — **Atendimento, rodada de ajustes**: (1) fila: follow-up da régua
+  (F1–F7) e templates contam como retorno da clínica, então quem recebeu
+  follow-up sai de "Aguardando resposta"; filtros "Em Atendimento" e "Aguardando
+  Resposta" deixam de exigir etapa E última fala ao mesmo tempo (esvaziavam a
+  lista); ordem por mensagem mais recente em todas as seções; novo filtro por
+  etapa do funil. (2) áudios: o áudio do lead guardado no R2 não tocava porque
+  "Baixar do R2" não entrega o vínculo de item e a resposta quebrava (workflow
+  `Helô - Mídia do atendimento` corrigido e publicado); `Helô - base` passa a
+  gravar `midia_id` das mídias enviadas pelo celular da clínica (publicado);
+  player com 1x/1,5x/2x; rota de mídia aceita `Range`. (3) scroll: o chat não
+  volta mais ao fim a cada atualização de 10 s. (4) `loading.tsx` no painel para
+  retorno imediato ao clicar. **Depois (mesmo dia):** `Helô - base` passou a guardar no R2 (via `Helô - Guardar mídia`, origem `crc`) a mídia enviada pelo celular da clínica, em ramo paralelo que não trava o fluxo; publicado. **Em aberto:** áudios do CRC anteriores a hoje não
+  têm id (não tocam); áudio do lead antigo fora do R2 (18) depende da
+  Evolution; medir a lentidão real dos cliques (o `layout` do painel consulta o
+  banco a cada navegação).
+- **02/12** — **Fase 3 (tela de aprovação e sugestões automáticas) DESCARTADA pelo dono.** Chegou a ser feita e foi desfeita por inteiro: código do painel revertido e migration `helo_memoria_aprovacao_desfeita` (tirou políticas, função e coluna `aprova_memoria_helo`; `helo_memoria` voltou a ser só do n8n, sem acesso do painel). Nada foi criado no n8n. A memória segue sendo mantida por SQL.
+- **02/12** — **Fase 2: Helô sem nada fixo de uma clínica (PUBLICADA em 02/12)**. `Helô - base`: versão ativa `0578c9a3…`; para reverter, publicar `f1ef1033…`. O que mudou: (1) `Contexto e Travas` passou a trazer `nome_exibicao`; (2) nó novo `Perfil da clínica` (`perfil-da-clinica.js`) monta do cadastro "o Dr. Geronimo"/"a Dra. X", "ele/ela", o aviso de gramática e `gratuita` (avaliação = cortesia); (3) o prompt do `Supervisor1` (`prompt-supervisor.txt`) usa esses campos: saíram os 15 "Dr. Geronimo", os dois `/geronimo/i` e o "ele" fixo; os trechos de cortesia/vagas só entram se a avaliação é cadastrada como cortesia (clínica que cobra recebe "siga Sobre a avaliação inicial"); (4) `Conferir endereço` não tem mais "Mediterrâneo 290 … Jardim do Mar": rua, número e pedaços saem do endereço cadastrado, e a troca de "gratuito" por "cortesia" só vale para avaliação cadastrada como cortesia (senão a frase sai); (5) a guarda marca "endereço enviado" pela rua cadastrada em vez de `/mediterr/`. Provas: o prompt renderizado da clínica 39 é idêntico, byte a byte, ao anterior; as clínicas 18 e 28 não carregam nada do Dr. Geronimo; `Conferir endereço` dá o mesmo resultado do código antigo em 11 casos reais da 39; todos os testes anteriores seguem OK (`testes/test_perfil.js`, `test_conferir_endereco.js`). **Ainda fixo de clínica (fora do escopo):** o sub-workflow `Helô - Agenda` tem `clinicaId === 39` (cor, título e descrição do evento do Dr. Geronimo), e `especialidades.ativa` é global (pausar um procedimento pausa para todas as clínicas). **Falta:** acompanhar as primeiras conversas reais (39 e as clínicas de teste 18 e 28) para ver se algo saiu diferente.
+- **02/12** — **Agenda sem duração padrão** (`Helô - Agenda (Google Calendar)`, versão `2669d2b7…`; reverter: `bf87a1eb…`). Regra do dono: a duração da consulta é de cada clínica e procedimento, não existe padrão. Removido o `DURACAO_PADRAO = 40` dos nós `Validar pedido de criacao` e `Validar pedido de reagendamento` e o `: 40` de `Resposta para a IA`. Quando a duração não pode ser resolvida (clínica com mais de uma especialidade ativa e lead sem interesse registrado): a consulta de horários não calcula nada e devolve "pergunte qual procedimento", e criar/reagendar recusam com a mesma pergunta; nada é marcado com duração inventada. Testado localmente (sem duração, 60 e 90 min). Memória global nova (id 20, "Duração da consulta é de cada clínica e procedimento"), seed em `supabase/helo-memoria.sql`. **Cadastro também sem padrão:** migration `especialidades_duracao_sem_padrao` (tirou o `default 40` da coluna; `supabase/especialidades-duracao-sem-padrao.sql`), formulário de procedimento novo chega com a duração vazia e obrigatória (`ListaEspecialidades.tsx`), e o painel de agenda (`PainelAgenda.tsx`) mostra só a hora de início quando não há duração, em vez de somar 40. **Atenção:** dos procedimentos cadastrados só Blefaroplastia (60) e Diástase Abdominal (60) têm duração conferida; os demais estão com 40 (e Harmonização Corporal com 30) do catálogo inicial, provisórios, e precisam ser revisados por clínica antes de entrar em atendimento. A clínica de teste 18 tem 3 procedimentos ativos (Blefaroplastia, Cervicoplastia, Clareamento Dental): lead sem interesse registrado cai no caso "pergunte o procedimento".
+- **02/12** — **Duas opções em DIAS DIFERENTES** (prompt do `Supervisor1` + nó `Guarda de horários e ficha`; `Helô - base` versão `f1ef1033…`; reverter: `ee42aa70…`). Regra do dono: a oferta é "terça, 15/12 às 10h ou quinta, 17/12 às 11h", nunca dois horários no mesmo dia (a consulta dura 60 minutos). Prompt: regra reescrita com exemplo certo e errado, sem número fixo de minutos (vale para qualquer clínica), 141 caracteres menor. Guarda: casa cada horário citado ao dia mencionado antes dele (antes, "15h" de quarta era contado também na terça); se a resposta tem 3+ horários ou 2 no mesmo dia, refaz a oferta com o mais próximo + o mais próximo em outro dia (mesmo período do dia quando possível), mantendo o acolhimento. Só existe um dia livre: mantém dois horários dele. Correção: o item arquivado da memória dizia "40 minutos"; o certo é 60. **Atenção:** a duração vem de `especialidades.duracao_minutos` da especialidade do lead ou da única especialidade ativa da clínica (Blefaroplastia = 60); se a clínica ganhar uma segunda especialidade ativa e o lead não tiver interesse registrado, o sistema cai no padrão de 40 minutos (`DURACAO_PADRAO` no sub-workflow `Helô - Agenda`).
+- **02/12** — (substituída pela entrada acima) **No máximo duas opções de horário, por código** (nó `Guarda de horários e ficha`, `Helô - base` versão `ee42aa70…`; reverter: `3168c05a…`). Caso real: lead 573 recebeu "10h, 10h30 ou 11h". Agora, se a resposta cita 3 ou mais horários da agenda, a guarda fica com os dois mais próximos, mantém os blocos de acolhimento sem horário e troca o bloco de horários por uma oferta única com a pergunta de encaixe; a ficha registra só os dois. Testes em `n8n/helo-estado/testes/test_n12.js`.
+- **02/12** — **Coletor de tokens** (workflow n8n `Helô - Coletor de custo (tokens)`, id `bmk9hjDlcwuixw6k`, ativo, a cada hora no minuto 7; credencial `Helô Custos`). Grava `tokens_entrada` e `tokens_saida` em `helo_custo` por resposta. Primeiro teste real: 12 respostas, média de ~11.900 tokens de entrada e ~125 de saída por resposta. Consulta de custo: `select * from helo_custo_diario order by dia desc` (chamadas, leads, repetições barradas, máximo de chamadas de um lead, tokens). Falta só converter tokens em dólar: depende do preço do `gpt-5.4-mini` (entrada, entrada em cache, saída), que o dono precisa informar. O n8n só guarda execuções desde 27/11, então o pico de 25/11 (US$ 1,56) não pode ser auditado. Média informada: ~US$ 0,50/dia por cliente (US$ 4,52 de 22/11 a 02/12).
+- **02/12** — **Registro de chamadas ao modelo** (`helo_custo`, view `helo_custo_diario`, `supabase/helo-custo.sql`; `Helô - base` versão `3168c05a…`; reverter: `3241aa01…`). Primeira conversa real após as mudanças (lead 573, 12:48–12:50 UTC): ficha, guarda e gravação funcionaram sem erro.
+- **02/12** — **Memória de conhecimento da Helô, fase 1** (tabela `helo_memoria`,
+  `supabase/helo-memoria.sql`; n8n `Helô - base`, versão `69e6b505…`; reverter: `2e02a935…`).
+  Camadas: ficha do lead (já existia), **clínica** (`clinica_id` = X) e **Herval**
+  (`clinica_id` nulo, vale para toda clínica). Só entram no prompt itens `aprovada`;
+  sugestões nascem `sugerida`. `Ler estado da conversa` traz as aprovadas (globais + da
+  clínica do lead) e `Montar situação…` as acrescenta ao `estado_texto`.
+  **Regra de custo (a Helô está no limite de gastos):** a memória só pode crescer se o
+  prompt encolher na mesma medida. Hoje só título e texto (nunca o exemplo), no máximo 10
+  itens, ≈2 mil caracteres (~500 tokens, ~4% do prompt); entra só o que o prompt ou o
+  código ainda não garantem. A primeira versão tinha ~8 mil caracteres; foi enxugada no
+  mesmo dia (versão `3241aa01…`; 10 itens arquivados, 9 reescritos mais curtos).
+  Carga inicial (19 itens, aprovados por Pedro; 9 seguem ativos, 10 arquivados por duplicar o prompt/código) tirada de atendimentos que levaram à
+  consulta (leads 336, 206, 123, 162, 66) e das conversas com erro (508, 551, 425, 493):
+  14 globais (8 boas práticas, 6 erros, sem nome de clínica nem de paciente) e 5 do
+  Dr. Geronimo (dias/horários, acompanhantes, política de cortesia, endereço, um exemplo
+  completo). **Falta (fases 2 e 3):** tirar "Dr. Geronimo", a cortesia e o regex
+  "mediterr" do prompt e da guarda para servirem a qualquer clínica (testar com as 3
+  clínicas antes); sugestões automáticas (guarda barrou, agendou direto, agenda recusou);
+  tela no painel para aprovar/arquivar. Só existe 1 clínica real (39); as outras duas são
+  de teste.
+- **02/12** — **Guarda anti-repetição e revisão gramatical** (n8n `Helô - base`, versão
+  `2e02a935…`; reverter: `3d66b310…`). Código em `n8n/helo-estado/`.
+  1. **Repetição barrada por código** (nó `Guarda de horários e ficha`): se a pessoa
+     respondeu "sim", "ok", "obrigada" a uma pergunta de confirmação e a Helô ia perguntar
+     de novo, ou se a resposta é quase igual a uma das 3 últimas, nada é enviado. A ficha
+     não muda e abre-se a tarefa `Helô travada - repetição barrada` (30 min) para a
+     equipe. Não vale quando a pessoa fez uma pergunta (aí repetir é legítimo).
+     As últimas respostas vêm de `Ler estado da conversa` (`ultimas_ia`).
+  2. **Gramática**: "reforçe" → "reforce"; regra do nome do prompt estava sem acentos
+     (reescrita); exemplos renumerados; referência a regras inexistentes removida. No
+     banco: "em todas os níveis" → "em todos os níveis", "cases" → "casos", "independente"
+     → "independentemente" (cadastro da clínica 39); ponto/vírgula do endereço, "*Lembrete
+     de Consulta *" (negrito quebrado), "bolsas de gordura  das", "Porém dessas" e uma
+     frase com concordância errada nos templates; ponto final no follow-up F4 padrão.
+  3. **Objeções antigas apagadas** (6 linhas padrão, `clinica_id` nulo, ids 1–6, que mandavam
+     falar "cancelamos sem custo", "parcelamos em até 12x" e oferecer resumo de valores).
+     A clínica 39 mantém as suas 6 respostas próprias (uma por chave).
+  A régua de follow-up (F1–F7) **não foi alterada**.
+- **01/12** — **Helô com ficha de estado e agenda como passo fixo** (n8n `Helô - base`,
+  `Helô - Agenda`; código em `n8n/helo-estado/`, tabela em `supabase/helo-estado.sql`).
+  Respostas ao pedido "a Helô precisa parar de errar e de repetir":
+  1. **Ficha por lead** (`helo_estado`): o que foi oferecido, escolhido, agendado ou
+     falhou, e o que já foi dito (endereço, cortesia). Entra no prompt como fato, junto
+     com a última mensagem enviada, para ela não repetir pergunta.
+  2. **Agenda consultada em TODA mensagem, antes de a Helô responder.** O sub-workflow
+     devolve `horarios_livres` já calculados (expediente, almoço, dias fechados, eventos
+     do Google, 3 h de antecedência). A Helô só pode oferecer horário dessa lista; um
+     **guarda de saída** troca por 2 horários válidos qualquer data/hora fora dela. Se o
+     Google não responde, ela não cita horário nenhum.
+  3. **Escolha do lead vira gravação direta**, sem a IA: se ele escolhe um horário já
+     oferecido ("quarta 17:00", "a primeira", "sim" havendo uma só oferta), o workflow
+     cria no Google, grava no banco, move para Agendamento e manda o template de
+     confirmação. Também grava a troca na memória de chat (`n8n_chat_histories`).
+  Publicado como versão `3d66b310…` do `Helô - base` (reverter: `bc75664a…`).
+  **Ainda não validado com lead real**: conferir as primeiras execuções.
+  O item 4 (barrar repetição por código) saiu em 02/12. A régua de follow-up não muda:
+  só existe F1–F7, sem follow-up de venda para pós-operatório.
+- **01/12** — Google Agenda reconectado pelo dono; `Espelho da agenda` voltou a rodar.
+- **01/12** — **Helô enrolando depois da escolha do lead: causa raiz = credencial do
+  Google Agenda vencida** (n8n, credencial `Google Calendar account`, "needs to be
+  reconnected"). Desde ~24/11 **toda** chamada do sub-workflow `Helô - Agenda (Google
+  Calendar)` falha ao consultar horários, então a Helô não fechou nenhum agendamento
+  (0 de 7 no período; último por IA em 23/11) e, caindo no roteiro de "veio erro",
+  repetiu "só para eu deixar tudo certinho… correto?" (10 leads, 30 mensagens, ex.: lead
+  551 em 01/12). `Helô - Espelho da agenda (ocupados)` falha pelo mesmo motivo a cada
+  10 min, então a Agenda do painel também está sem os horários ocupados. **Ação do dono:
+  reconectar a credencial no n8n (Credentials → Google Calendar account → Reconnect).**
+  Não corrigível por código/MCP: exige o login Google. Ver pendência 0.
+- **01/12** — Prompt do `Supervisor1` (n8n): a pergunta de encaixe na rotina passou a ir
+  **junto da oferta**; escolhida uma opção, a Helô chama a agenda na hora, sem mensagem
+  antes. Correção secundária (a regra antiga também gerava dupla confirmação). Publicada
+  como versão `bc75664a…`; para reverter, restaurar `7703ae1a-4114-438b-8ddb-dc0241f6e5e7`.
+  Mover para *Agendamento*, registrar no Google/painel/banco e `fechado_por = 'IA'` já
+  eram feitos pelo sub-workflow; a confirmação sai só pelo template
+  `agendamento_confirmacao` (existe apenas para a clínica 39, a única cliente).
 
 ### Novembro/2026 — semana 24–25 (Pacientes e métricas)
 - **25/11** — Indicador de agendamento sobre **quem respondeu**. (`fa47092`, PR #88)

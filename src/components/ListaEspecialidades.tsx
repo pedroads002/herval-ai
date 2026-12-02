@@ -239,10 +239,13 @@ function Formulario({
 
   const { valores, mudar } = useValores({
     nome: procedimento?.nome ?? "",
-    // Quarenta é o padrão da coluna no banco, e o que os procedimentos já
-    // cadastrados usam. Chegar com o campo já preenchido poupa a digitação que
-    // quase sempre seria essa.
-    duracao_minutos: String(procedimento?.duracaoMinutos ?? 40),
+    // Não existe duração padrão: cada clínica e cada procedimento tem a sua.
+    // Um procedimento novo chega com o campo vazio, para quem cadastra
+    // informar o tempo real e a Agenda nunca reservar um número inventado.
+    duracao_minutos:
+      procedimento?.duracaoMinutos !== undefined
+        ? String(procedimento.duracaoMinutos)
+        : "",
   });
   const [ativa, setAtiva] = useState(procedimento?.ativa ?? true);
 

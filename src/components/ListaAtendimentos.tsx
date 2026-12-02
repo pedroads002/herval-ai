@@ -6,6 +6,7 @@ import { BotOff, ListFilter, MessageSquare, Search } from "lucide-react";
 import {
   ehAtendimento,
   ehDoLead,
+  ehRetornoDaClinica,
   indexarMensagens,
   textoVisivel,
   ultimaFala,
@@ -19,6 +20,7 @@ import {
   filtrosDeSituacao,
   type FiltroDeSituacao,
 } from "@/lib/filtros";
+import { etapasFunil, type EtapaFunil } from "@/data/leads";
 import type {
   ClinicaDoAtendimento,
   LeadEmAtendimento,
@@ -45,10 +47,9 @@ function encerrado(lead: LeadEmAtendimento) {
 /**
  * Uma conversa da lista: o lead mais o resumo do último turno de fala.
  *
- * `esperaEmMinutos` é o que ordena a tela, e vale para os dois casos em que a
- * bola está com a equipe: o lead falou e ninguém respondeu, ou ninguém falou
- * nada desde que ele chegou. Nos dois, a conta é a mesma — há quanto tempo
- * essa pessoa está sem retorno.
+ * `aguardando` vale quando a bola está com a equipe: o lead falou e ninguém
+ * respondeu, ou ninguém falou nada desde que ele chegou. A ordem da tela é
+ * sempre a da mensagem mais recente (`quando`).
  */
 type Conversa = {
   lead: LeadEmAtendimento;
@@ -56,7 +57,6 @@ type Conversa = {
   quando: number;
   aguardando: boolean;
   fechado: boolean;
-  esperaEmMinutos: number;
 };
 
 export default function ListaAtendimentos({
@@ -97,6 +97,9 @@ export default function ListaAtendimentos({
    */
   const [clinicaId, setClinicaId] = useState<number | "todas">("todas");
 
+  /** Etapa do Funil: soma-se aos outros filtros, como o cliente. */
+  const [etapa, setEtapa] = useState<EtapaFunil | "todas">("todas");
+
   // A conversa inteira é varrida uma vez, e não uma vez por linha da lista.
   const porLead = useMemo(() => indexarMensagens(mensagens), [mensagens]);
 
@@ -120,11 +123,12 @@ export default function ListaAtendimentos({
             quando: lead.minutosAtras,
             aguardando: !fechado,
             fechado,
-            esperaEmMinutos: lead.minutosAtras,
           };
         }
 
-        const atendida = ehAtendimento(fala);
+        // Retorno da clínica = IA, humano ou follow-up/template da régua.
+        // Aviso de protocolo ("ninguém atendeu") não conta.
+        const atendida = ehRetornoDaClinica(fala);
         return {
           lead,
           // Mídia com legenda mostra a legenda; sem legenda, o rótulo do
@@ -144,10 +148,6 @@ export default function ListaAtendimentos({
           // ele continua nela.
           aguardando: !atendida && !fechado,
           fechado,
-          // A espera se conta desde a última fala, e não desde a reação: quem
-          // perguntou há uma hora e reagiu a um emoji agora continua há uma
-          // hora sem resposta, e não pode cair para o fim da fila por isso.
-          esperaEmMinutos: fala.minutosAtras,
         };
       }),
     [leads, porLead],
@@ -170,48 +170,45 @@ export default function ListaAtendimentos({
       const { lead } = conversa;
       if (soPausadas && !lead.iaPausada) return false;
       if (clinicaId !== "todas" && lead.clinicaId !== clinicaId) return false;
-      // "Em Atendimento" e "Aguardando Resposta" nascem da etapa do Funil
-      // (em `situacaoDaEtapa`), que não sabe quem falou por último agora.
-      // Sem este reforço, um lead parado na etapa "Em Contato" que acabou
-      // de escrever de novo aparecia em "Em Atendimento" mesmo esperando
-      // resposta — e o oposto também acontecia com quem já foi respondido
-      // numa etapa do follow-up. Aqui a tela usa o mesmo `aguardando` que
-      // já decide a seção de cima, então os dois sempre combinam.
-      if (filtro === "Em Atendimento" && conversa.aguardando) return false;
-      if (filtro === "Aguardando Resposta" && !conversa.aguardando)
-        return false;
+      if (etapa !== "todas" && lead.etapa !== etapa) return false;
       const filtravel = { ...lead, clinica: lead.nomeDaClinica };
-      return (
-        combinaComBusca(filtravel, termo) && combinaComFiltro(filtravel, filtro)
-      );
+      if (!combinaComBusca(filtravel, termo)) return false;
+      // Nesta tela, "Em Atendimento" e "Aguardando Resposta" são sobre quem
+      // falou por último (a mesma regra das seções abaixo), e não sobre a
+      // etapa do Funil. Exigir os dois ao mesmo tempo (etapa E última fala)
+      // se contradizia e esvaziava a lista. Para filtrar por etapa há o
+      // seletor próprio.
+      if (filtro === "Aguardando Resposta") return conversa.aguardando;
+      if (filtro === "Em Atendimento")
+        return !conversa.aguardando && !conversa.fechado;
+      return combinaComFiltro(filtravel, filtro);
     });
-  }, [conversas, busca, filtro, soPausadas, clinicaId]);
+  }, [conversas, busca, filtro, soPausadas, clinicaId, etapa]);
 
   /**
-   * Quem espera há mais tempo aparece primeiro — e não quem falou por último.
-   * A lista existe para responder "quem atendo agora", e o mais recente é
-   * justamente quem pode esperar mais um pouco.
+   * Em todas as seções, com ou sem filtro: a mensagem mais recente primeiro,
+   * do mais novo para o mais antigo. Empate no minuto: o lead mais novo.
    */
+  const maisRecentePrimeiro = (a: Conversa, b: Conversa) =>
+    a.quando - b.quando || b.lead.id - a.lead.id;
+
   const aguardando = useMemo(
-    () =>
-      visiveis
-        .filter((c) => c.aguardando)
-        .sort((a, b) => b.esperaEmMinutos - a.esperaEmMinutos),
+    () => visiveis.filter((c) => c.aguardando).sort(maisRecentePrimeiro),
     [visiveis],
   );
 
-  /** Em andamento, bola com o lead: aqui sim o mais recente primeiro. */
+  /** Em andamento, bola com o lead. */
   const respondidos = useMemo(
     () =>
       visiveis
         .filter((c) => !c.aguardando && !c.fechado)
-        .sort((a, b) => a.quando - b.quando),
+        .sort(maisRecentePrimeiro),
     [visiveis],
   );
 
   /** Ganhos e perdidos ficam por último: existem para consulta, não para agir. */
   const fechados = useMemo(
-    () => visiveis.filter((c) => c.fechado).sort((a, b) => a.quando - b.quando),
+    () => visiveis.filter((c) => c.fechado).sort(maisRecentePrimeiro),
     [visiveis],
   );
 
@@ -282,6 +279,22 @@ export default function ListaAtendimentos({
           </select>
         </div>
 
+        <div className="relative shrink-0">
+          <select
+            value={etapa}
+            onChange={(e) => setEtapa(e.target.value as EtapaFunil | "todas")}
+            aria-label="Filtrar por etapa do funil"
+            className="w-full rounded-full border border-black/15 bg-herval-branco py-3 pl-5 pr-5 text-sm font-bold text-herval-preto outline-none transition-colors focus:border-herval-verde focus:ring-4 focus:ring-herval-verde/20 sm:w-auto"
+          >
+            <option value="todas">Todas as etapas</option>
+            {etapasFunil.map((e) => (
+              <option key={e} value={e}>
+                {e}
+              </option>
+            ))}
+          </select>
+        </div>
+
         {/*
           Só fica apagado quando não há nenhum lead pausado E o filtro está
           desligado. A segunda metade da condição não é zelo à toa: sem ela,
@@ -332,7 +345,7 @@ export default function ListaAtendimentos({
 
       <Secao
         titulo="Aguardando resposta"
-        descricao="Nem o CRC nem a Helô responderam ainda. Aviso automático não conta como resposta."
+        descricao="A última mensagem foi do lead, ou ninguém atendeu ainda. Aviso de protocolo não conta como resposta."
         conversas={aguardando}
         vazio="Nenhum lead esperando resposta agora."
         destacado

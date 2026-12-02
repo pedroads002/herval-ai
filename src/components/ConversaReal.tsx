@@ -353,9 +353,30 @@ export default function ConversaReal({
   const gravando = gravador.estado === "gravando";
 
   const areaDaConversa = useRef<HTMLDivElement>(null);
+  // A atualização automática recria a lista a cada 10 s; rolar ao fim a cada
+  // vez puxava para baixo quem estava lendo mensagens antigas. Só rola na
+  // abertura e quando chega mensagem nova — e, nesse caso, só se a pessoa já
+  // estava perto do fim (ou se a mensagem nova é dela).
+  const ultimaMensagemVista = useRef<number | null>(null);
+  const abriu = useRef(false);
   useEffect(() => {
     const area = areaDaConversa.current;
-    if (area) area.scrollTop = area.scrollHeight;
+    if (!area) return;
+    const ultima = conversa.length ? conversa[conversa.length - 1] : null;
+    const idUltima = ultima ? ultima.id : null;
+    if (!abriu.current) {
+      abriu.current = true;
+      ultimaMensagemVista.current = idUltima;
+      area.scrollTop = area.scrollHeight;
+      return;
+    }
+    if (idUltima === ultimaMensagemVista.current) return;
+    ultimaMensagemVista.current = idUltima;
+    const pertoDoFim =
+      area.scrollHeight - area.scrollTop - area.clientHeight < 160;
+    if (pertoDoFim || (ultima && !ehDoLead(ultima))) {
+      area.scrollTop = area.scrollHeight;
+    }
   }, [conversa]);
 
   if (falha) {
@@ -1395,13 +1416,59 @@ function Midia({
   }
 
   return (
-    <audio
-      src={fonte}
-      controls
-      preload="metadata"
-      onError={() => setFalhou(true)}
-      className={`mt-1.5 w-full max-w-[17rem] ${alinhamento}`}
+    <PlayerDeAudio
+      fonte={fonte}
+      alinhamento={alinhamento}
+      aoFalhar={() => setFalhou(true)}
     />
+  );
+}
+
+const VELOCIDADES = [1, 1.5, 2] as const;
+
+/** Áudio com controle de velocidade, como no WhatsApp: 1x, 1,5x e 2x. */
+function PlayerDeAudio({
+  fonte,
+  alinhamento,
+  aoFalhar,
+}: {
+  fonte: string;
+  alinhamento: string;
+  aoFalhar: () => void;
+}) {
+  const ref = useRef<HTMLAudioElement>(null);
+  const [velocidade, setVelocidade] = useState<(typeof VELOCIDADES)[number]>(1);
+
+  function trocar() {
+    const proxima =
+      VELOCIDADES[(VELOCIDADES.indexOf(velocidade) + 1) % VELOCIDADES.length];
+    setVelocidade(proxima);
+    if (ref.current) ref.current.playbackRate = proxima;
+  }
+
+  return (
+    <div className={`mt-1.5 flex w-full max-w-[20rem] items-center gap-2 ${alinhamento}`}>
+      <audio
+        ref={ref}
+        src={fonte}
+        controls
+        preload="metadata"
+        onError={aoFalhar}
+        // O navegador volta a 1x quando carrega outro trecho; reaplica.
+        onPlay={(e) => {
+          e.currentTarget.playbackRate = velocidade;
+        }}
+        className="min-w-0 flex-1"
+      />
+      <button
+        type="button"
+        onClick={trocar}
+        aria-label={`Velocidade do áudio: ${velocidade === 1.5 ? "1,5" : velocidade}x. Clique para trocar.`}
+        className="shrink-0 rounded-full border border-black/15 bg-herval-branco px-2.5 py-1 text-xs font-extrabold text-herval-preto transition-colors hover:border-herval-verde"
+      >
+        {velocidade === 1.5 ? "1,5" : velocidade}x
+      </button>
+    </div>
   );
 }
 
