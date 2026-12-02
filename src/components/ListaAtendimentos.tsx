@@ -13,7 +13,6 @@ import {
   ultimaMensagem,
 } from "@/data/mensagens";
 import { tempoRelativo } from "@/lib/tempo";
-import { situacaoDaEtapa } from "@/data/tarefas";
 import {
   combinaComBusca,
   combinaComFiltro,
@@ -40,8 +39,11 @@ function prefixoDoTrecho(mensagem: MensagemEmAtendimento) {
  * Funil usam, para as três telas não discordarem sobre o mesmo lead.
  */
 function encerrado(lead: LeadEmAtendimento) {
-  const situacao = situacaoDaEtapa(lead.etapa);
-  return situacao === "Ganho" || situacao === "Desqualificado";
+  // Etapas em que a Helô nunca envia mensagem (Trava 6 do n8n): ninguém da
+  // clínica deve resposta ali, então o lead não entra em "Aguardando resposta".
+  return ["Outros Contatos", "Comparecimento", "Venda Ganha", "Venda Perdida"].includes(
+    lead.etapa,
+  );
 }
 
 /**
