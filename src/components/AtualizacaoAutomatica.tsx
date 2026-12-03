@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { startTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 /**
@@ -38,14 +38,17 @@ export default function AtualizacaoAutomatica({
       // banco e bateria de todo mundo que deixa o painel aberto num canto.
       // Ao voltar para a aba, o efeito abaixo atualiza na hora.
       if (document.hidden) return;
-      router.refresh();
+      // Em transição: se a pessoa estiver navegando para outra tela nesse
+      // instante (ex.: clicou em "voltar"), o clique tem prioridade e este
+      // refresh não cancela nem atrasa a navegação dela.
+      startTransition(() => router.refresh());
     }, intervaloEmSegundos * 1000);
 
     // Voltar para a aba é o momento em que a tela está mais desatualizada e a
     // pessoa mais quer olhar. Esperar o próximo tique seria mostrar o passado
     // justamente para quem acabou de chegar.
     const aoVoltar = () => {
-      if (!document.hidden) router.refresh();
+      if (!document.hidden) startTransition(() => router.refresh());
     };
     document.addEventListener("visibilitychange", aoVoltar);
 
