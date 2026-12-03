@@ -77,3 +77,20 @@ drop trigger if exists trg_registrar_remarcacao on public.agendamentos;
 create trigger trg_registrar_remarcacao
   after update on public.agendamentos
   for each row execute function public.registrar_remarcacao();
+
+-- ----------------------------------------------------------------------------
+-- Sincronização feita pela Helô (03/12/2026)
+--
+-- Remarcação feita pela equipe no painel (origem 'CRC') fica pendente até o
+-- workflow `Helô - Sincronizar remarcação do painel` (n8n, a cada 3 min)
+-- atualizar o evento do Google Agenda e enviar o template de reagendamento ao
+-- lead. `sincronizada_em` marca o que já foi resolvido; `sincronizacao_erro`,
+-- o motivo quando não deu.
+-- ----------------------------------------------------------------------------
+alter table public.agendamento_remarcacoes
+  add column if not exists sincronizada_em timestamptz,
+  add column if not exists sincronizacao_erro text;
+
+create index if not exists agendamento_remarcacoes_pendentes
+  on public.agendamento_remarcacoes (id)
+  where origem = 'CRC' and sincronizada_em is null;
