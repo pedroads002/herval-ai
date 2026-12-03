@@ -27,7 +27,7 @@ import type {
   ProfissionalCadastrado,
   UnidadeDoCadastro,
 } from "@/lib/dados/profissionais";
-import type { Consulta } from "@/lib/dados/agenda";
+import type { Consulta, Remarcacao } from "@/lib/dados/agenda";
 import type { EspecialidadeDaClinica } from "@/lib/dados/atendimento";
 
 export const abasDoAtendimento = [
@@ -76,6 +76,7 @@ export function AbaAgenda({
   equipe,
   procedimentos,
   consultas,
+  remarcacoes = [],
   aberto,
   aoAlternar,
 }: {
@@ -85,6 +86,7 @@ export function AbaAgenda({
   equipe: ProfissionalCadastrado[];
   procedimentos: EspecialidadeDaClinica[];
   consultas: Consulta[];
+  remarcacoes?: Remarcacao[];
   /** Controlado de fora: converter uma ligação já abre o formulário. */
   aberto: boolean;
   aoAlternar: (aberto: boolean) => void;
@@ -154,6 +156,12 @@ export function AbaAgenda({
                   Fechado por {consulta.canalFechamento}
                 </p>
               )}
+              <HistoricoDeRemarcacao
+                remarcacoes={remarcacoes.filter(
+                  (r) => r.consultaId === consulta.id,
+                )}
+                equipe={equipe}
+              />
               {consulta.observacao && (
                 <p className="mt-2 rounded bg-black/[0.04] px-2.5 py-1.5 text-xs text-black/70">
                   {consulta.observacao}
@@ -163,6 +171,69 @@ export function AbaAgenda({
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+const diaCurto = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "2-digit",
+});
+
+const quandoRemarcou = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "America/Sao_Paulo",
+});
+
+function horarioDaRemarcacao(dia: string | null, hora: string | null) {
+  if (!dia) return "sem data";
+  const texto = diaCurto.format(dataDoTexto(dia));
+  return hora ? `${texto} às ${hora}` : texto;
+}
+
+/** Os horários por onde a consulta já passou, do mais recente para o mais antigo. */
+function HistoricoDeRemarcacao({
+  remarcacoes,
+  equipe,
+}: {
+  remarcacoes: Remarcacao[];
+  equipe: ProfissionalCadastrado[];
+}) {
+  if (remarcacoes.length === 0) return null;
+
+  const nomeDoProfissional = (id: number | null) =>
+    equipe.find((p) => p.id === id)?.nome ?? null;
+
+  return (
+    <div className="mt-2 border-t border-black/10 pt-2">
+      <p className="text-[11px] font-bold uppercase tracking-wide text-black/45">
+        Remarcações ({remarcacoes.length})
+      </p>
+      <ul className="mt-1 space-y-1">
+        {remarcacoes.map((r) => {
+          const mudouProfissional =
+            r.profissionalAnteriorId !== r.profissionalNovoId;
+          return (
+            <li key={r.id} className="text-xs text-black/70">
+              {horarioDaRemarcacao(r.diaAnterior, r.horaAnterior)} →{" "}
+              <span className="font-semibold">
+                {horarioDaRemarcacao(r.diaNovo, r.horaNova)}
+              </span>
+              {mudouProfissional &&
+                nomeDoProfissional(r.profissionalNovoId) &&
+                ` · com ${nomeDoProfissional(r.profissionalNovoId)}`}
+              <span className="text-black/45">
+                {" "}
+                · {r.origem === "IA" ? "Helô" : "equipe"},{" "}
+                {quandoRemarcou.format(new Date(r.em))}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

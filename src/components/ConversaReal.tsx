@@ -59,7 +59,7 @@ import type {
   ProfissionalCadastrado,
   UnidadeDoCadastro,
 } from "@/lib/dados/profissionais";
-import type { Consulta } from "@/lib/dados/agenda";
+import type { Consulta, Remarcacao } from "@/lib/dados/agenda";
 import type {
   FichaDaEstrategia,
   TipoDeAvaliacao,
@@ -162,6 +162,7 @@ export default function ConversaReal({
   unidades,
   equipe,
   consultas,
+  remarcacoes,
   ligacoes,
 }: {
   lead: LeadEmAtendimento | null;
@@ -182,6 +183,8 @@ export default function ConversaReal({
   equipe: ProfissionalCadastrado[];
   /** As consultas já marcadas para este lead, lidas do banco. */
   consultas: Consulta[];
+  /** O histórico de remarcação dessas consultas. */
+  remarcacoes: Remarcacao[];
   /**
    * As tentativas de ligação já registradas para este lead, lidas do banco.
    * Hoje sempre vazia: ver o comentário no topo do arquivo.
@@ -1264,6 +1267,7 @@ export default function ConversaReal({
                     equipe={equipe}
                     procedimentos={especialidades}
                     consultas={consultas}
+                    remarcacoes={remarcacoes}
                     aberto={agendamentoAberto}
                     aoAlternar={setAgendamentoAberto}
                   />

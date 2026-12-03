@@ -447,3 +447,68 @@ export async function carregarConsultasDoLead(
 
   return (data as LinhaDeAgendamento[]).map(linhaParaConsulta);
 }
+
+/** Uma remarcação da consulta: de onde saiu e para onde foi. */
+export type Remarcacao = {
+  id: number;
+  consultaId: number;
+  diaAnterior: string | null;
+  horaAnterior: string | null;
+  diaNovo: string | null;
+  horaNova: string | null;
+  profissionalAnteriorId: number | null;
+  profissionalNovoId: number | null;
+  /** Quem remarcou: a Helô ("IA") ou a equipe pelo painel ("CRC"). */
+  origem: "IA" | "CRC";
+  /** Quando foi remarcada, em ISO. */
+  em: string;
+};
+
+type LinhaDeRemarcacao = {
+  id: number;
+  agendamento_id: number;
+  data_anterior: string | null;
+  hora_anterior: string | null;
+  data_nova: string | null;
+  hora_nova: string | null;
+  profissional_anterior_id: number | null;
+  profissional_novo_id: number | null;
+  origem: string;
+  criado_em: string;
+};
+
+/**
+ * O histórico de remarcação das consultas de um lead, da mais recente para a
+ * mais antiga. Quem grava é o gatilho do banco; aqui só se lê.
+ */
+export async function carregarRemarcacoesDoLead(
+  leadId: number,
+): Promise<Remarcacao[]> {
+  if (!supabaseConfigurado() || !Number.isInteger(leadId) || leadId <= 0) {
+    return [];
+  }
+
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase
+    .from("agendamento_remarcacoes")
+    .select(
+      "id, agendamento_id, data_anterior, hora_anterior, data_nova, hora_nova, profissional_anterior_id, profissional_novo_id, origem, criado_em",
+    )
+    .eq("lead_id", leadId)
+    .order("criado_em", { ascending: false });
+
+  if (error || !data) return [];
+
+  return (data as LinhaDeRemarcacao[]).map((linha) => ({
+    id: linha.id,
+    consultaId: linha.agendamento_id,
+    diaAnterior: linha.data_anterior,
+    horaAnterior: horaCurta(linha.hora_anterior),
+    diaNovo: linha.data_nova,
+    horaNova: horaCurta(linha.hora_nova),
+    profissionalAnteriorId: linha.profissional_anterior_id,
+    profissionalNovoId: linha.profissional_novo_id,
+    origem: linha.origem === "IA" ? "IA" : "CRC",
+    em: linha.criado_em,
+  }));
+}
