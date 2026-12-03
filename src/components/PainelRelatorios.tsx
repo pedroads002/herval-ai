@@ -519,9 +519,12 @@ export default function PainelRelatorios({
             <Kpi
               rotulo="Quem fechou o agendamento"
               valor={`${comPercentual(resumo.percentualIa)} IA`}
-              detalhe={`${comPercentual(
-                resumo.percentualIa === null ? null : 100 - resumo.percentualIa,
-              )} CRC · ${formatarNumero(resumo.fechadosPelaIa)} × ${formatarNumero(resumo.fechadosPeloCrc)}`}
+              detalhe={
+                `${comPercentual(resumo.percentualCrc)} CRC · ${formatarNumero(resumo.fechadosPelaIa)} IA × ${formatarNumero(resumo.fechadosPeloCrc)} CRC` +
+                (resumo.fechadosSemRegistro > 0
+                  ? ` · ${comPercentual(resumo.percentualSemRegistro)} (${formatarNumero(resumo.fechadosSemRegistro)}) não informado`
+                  : "")
+              }
             />
             <Kpi
               rotulo="Canal de fechamento"
@@ -533,10 +536,13 @@ export default function PainelRelatorios({
                     : 100 - resumo.percentualLigacao,
                 )} WhatsApp · ${formatarNumero(resumo.fechadosPorLigacao)} × ${formatarNumero(resumo.fechadosPorWhatsapp)}` +
                 (resumo.comCanalRegistrado <
-                resumo.fechadosPelaIa + resumo.fechadosPeloCrc
+                resumo.fechadosPelaIa +
+                  resumo.fechadosPeloCrc +
+                  resumo.fechadosSemRegistro
                   ? ` · ${formatarNumero(
                       resumo.fechadosPelaIa +
-                        resumo.fechadosPeloCrc -
+                        resumo.fechadosPeloCrc +
+                        resumo.fechadosSemRegistro -
                         resumo.comCanalRegistrado,
                     )} sem canal registrado, fora da conta`
                   : "")
@@ -623,6 +629,8 @@ export default function PainelRelatorios({
               "Até a data",
               "Consulta futura",
               "Compareceram",
+              "Faltaram",
+              "Cancelados",
               "Sem baixa",
               // A base da taxa ao lado dela: 88% sobre 8 consultas não é a
               // mesma informação que 88% sobre 34.
@@ -649,6 +657,8 @@ export default function PainelRelatorios({
                 <Num>{linha.ateAData}</Num>
                 <Num>{linha.consultaFutura}</Num>
                 <Num>{linha.compareceram}</Num>
+                <Num>{linha.faltaram}</Num>
+                <Num>{linha.cancelados}</Num>
                 <Num alerta={linha.aguardandoBaixa > 0}>
                   {linha.aguardandoBaixa}
                 </Num>
@@ -805,6 +815,8 @@ const colunasFunil: Coluna<LinhaFunil>[] = [
   { tipo: "soma", valor: (l) => l.ateAData },
   { tipo: "soma", valor: (l) => l.consultaFutura },
   { tipo: "soma", valor: (l) => l.compareceram },
+  { tipo: "soma", valor: (l) => l.faltaram },
+  { tipo: "soma", valor: (l) => l.cancelados },
   { tipo: "soma", valor: (l) => l.aguardandoBaixa },
   { tipo: "soma", valor: (l) => l.comDesfecho },
   { tipo: "taxa", parte: (l) => l.compareceram, total: (l) => l.comDesfecho },

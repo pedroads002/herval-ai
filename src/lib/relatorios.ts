@@ -142,6 +142,11 @@ export function taxa(parte: number, total: number): number | null {
  * exceção. Derivando uma da outra, os dois números continuam certos e a soma
  * fecha. Mesma regra em `lib/dados/visaoGeral.ts`.
  */
+/** O que falta para 100% depois de duas partes já arredondadas. */
+export function complementoDe(a: number | null, b: number | null): number | null {
+  return a === null || b === null ? null : 100 - a - b;
+}
+
 export function complementoDa(outra: number | null): number | null {
   return outra === null ? null : 100 - outra;
 }
@@ -488,7 +493,12 @@ export type ResumoGeral = {
   taxaNoShow: number | null;
   fechadosPelaIa: number;
   fechadosPeloCrc: number;
+  /** Sem registro de quem fechou: ficam fora do percentual IA × CRC. */
+  fechadosSemRegistro: number;
   percentualIa: number | null;
+  percentualCrc: number | null;
+  /** Complemento: IA + CRC + não informado somam 100%. */
+  percentualSemRegistro: number | null;
   /** Das consultas acima, quantas têm canal de fechamento registrado. */
   comCanalRegistrado: number;
   fechadosPorLigacao: number;
@@ -517,6 +527,7 @@ export function montarResumo(
     dentroDaFaixa(a.criadoHaDias, faixa),
   );
   const pelaIa = doPeriodo.filter((a) => a.fechadoPor === "IA").length;
+  const peloCrc = doPeriodo.filter((a) => a.fechadoPor === "CRC").length;
 
   // Base própria, e não `doPeriodo.length`: o canal só existe para consulta
   // marcada depois dele, e contar o resto como "WhatsApp" por eliminação
@@ -566,8 +577,15 @@ export function montarResumo(
     naoCompareceram,
     taxaNoShow: complementoDa(showRate),
     fechadosPelaIa: pelaIa,
-    fechadosPeloCrc: doPeriodo.length - pelaIa,
+    fechadosPeloCrc: peloCrc,
+    fechadosSemRegistro: doPeriodo.length - pelaIa - peloCrc,
+    // Sobre o total, com o "não informado" à vista: as três partes somam 100%.
     percentualIa: taxa(pelaIa, doPeriodo.length),
+    percentualCrc: taxa(peloCrc, doPeriodo.length),
+    percentualSemRegistro: complementoDe(
+      taxa(pelaIa, doPeriodo.length),
+      taxa(peloCrc, doPeriodo.length),
+    ),
     comCanalRegistrado: comCanal.length,
     fechadosPorLigacao: porLigacao,
     fechadosPorWhatsapp: comCanal.length - porLigacao,

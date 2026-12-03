@@ -10,5 +10,6 @@ npm-debug.log*
 next-env.d.ts
 tsconfig.tsbuildinfo
 
-# Configuração local do Claude Code
-.claude/
+# Configuração local do Claude Code (as skills do projeto são versionadas)
+.claude/*
+!.claude/skills/

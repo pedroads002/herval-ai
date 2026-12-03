@@ -32,7 +32,9 @@ import {
   type ClienteDoFunil,
   type LeadDoFunil,
   type LinhaDeLead,
+  contarRemarcacoesPorLead,
 } from "@/lib/dados/linhaDoFunil";
+import { lerEmPaginas } from "@/lib/supabase/lerEmPaginas";
 import { LISTA_DE_CLIENTES_DE_TESTE } from "@/lib/clientesDeTeste";
 
 export type { LeadDoFunil, ClienteDoFunil };
@@ -75,19 +77,29 @@ export async function carregarFunil(): Promise<DadosDoFunil> {
     respostaDosClientes,
     respostaDasVendas,
   ] = await Promise.all([
-      supabase
-        .from("leads")
-        .select(CAMPOS_DO_LEAD)
-        .order("criado_em", { ascending: false })
-        .limit(TETO_DE_LINHAS),
-      // A remarcação não é um contador guardado: é a quantidade de faltas que o
-      // lead tem em `agendamentos`. Contador solto é o que começa a discordar do
-      // que de fato aconteceu.
-      supabase
-        .from("agendamentos")
-        .select("lead_id")
-        .eq("status", "Faltou")
-        .limit(TETO_DE_LINHAS),
+      lerEmPaginas<LinhaDeLead>((de, ate) =>
+        supabase
+          .from("leads")
+          .select(CAMPOS_DO_LEAD)
+          // Clínicas de teste fora, mas o lead sem clínica (órfão) continua: o
+          // seletor "sem cliente" existe para ele aparecer.
+          .or(`clinica_id.is.null,clinica_id.not.in.${LISTA_DE_CLIENTES_DE_TESTE}`)
+          .order("criado_em", { ascending: false })
+          .order("id", { ascending: false })
+          .range(de, ate),
+      ),
+      // A remarcação não é um contador guardado: sai das consultas do lead
+      // (consulta marcada depois de falta ou cancelamento). Contador solto é o
+      // que começa a discordar do que de fato aconteceu.
+      lerEmPaginas<{ id: number; lead_id: number; status: string; criado_em: string }>(
+        (de, ate) =>
+          supabase
+            .from("agendamentos")
+            .select("id, lead_id, status, criado_em")
+            .order("criado_em", { ascending: false })
+            .order("id", { ascending: false })
+            .range(de, ate),
+      ),
       supabase
         .from("clinicas")
         .select("id, nome")
@@ -109,12 +121,14 @@ export async function carregarFunil(): Promise<DadosDoFunil> {
 
   const linhas = (respostaDosLeads.data ?? []) as LinhaDeLead[];
 
-  const faltas = new Map<number, number>();
-  for (const { lead_id } of (respostaDasFaltas.data ?? []) as {
-    lead_id: number;
-  }[]) {
-    faltas.set(lead_id, (faltas.get(lead_id) ?? 0) + 1);
-  }
+  const faltas = contarRemarcacoesPorLead(
+    (respostaDasFaltas.data ?? []) as {
+      id: number;
+      lead_id: number;
+      status: string;
+      criado_em: string;
+    }[],
+  );
 
   const clientes = new Map<number, string>();
   for (const cliente of (respostaDosClientes.data ?? []) as {
@@ -166,16 +180,16 @@ export async function carregarFunil(): Promise<DadosDoFunil> {
       .map(([id, nome]) => ({ id, nome }))
       .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
     falha: null,
-    aviso: montarAviso(linhas.length, foraDoQuadro),
+    aviso: montarAviso(respostaDosLeads.cortado, foraDoQuadro),
   };
 }
 
-function montarAviso(lidos: number, foraDoQuadro: Set<string>) {
+function montarAviso(cortado: boolean, foraDoQuadro: Set<string>) {
   const avisos: string[] = [];
 
-  if (lidos >= TETO_DE_LINHAS) {
+  if (cortado) {
     avisos.push(
-      `O quadro está mostrando no máximo ${TETO_DE_LINHAS} leads, os mais recentes. Nada foi perdido no banco, mas esta lista não está completa.`,
+      "A leitura de leads atingiu o teto de segurança: o quadro mostra os mais recentes. Nada foi perdido no banco, mas esta lista não está completa.",
     );
   }
 

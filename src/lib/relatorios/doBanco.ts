@@ -56,7 +56,7 @@ export type LinhaDeAgendamentoDoBanco = {
   hora_consulta: string | null;
   status: string;
   confirmada: boolean;
-  fechado_por: string;
+  fechado_por: string | null;
   /** Nulo em consulta marcada antes deste campo existir. */
   canal_fechamento: string | null;
   observacao: string | null;
@@ -204,8 +204,12 @@ export function montarAgendamentosDoBanco(
       criadoHaDias: diasAtrasDe(new Date(linha.criado_em), hoje),
       consultaEmDias: diasAtrasDe(dia, hoje),
       status: situacao as StatusAgendamento,
-      // Igual à Visão Geral: só "IA" é fechamento da Helô, o resto é CRC.
-      fechadoPor: linha.fechado_por === "IA" ? "IA" : "CRC",
+      // Nulo é "não informado": não vira CRC por eliminação (o antigo "CRC"
+      // vinha do default do banco, não de uma escolha).
+      fechadoPor:
+        linha.fechado_por === "IA" || linha.fechado_por === "CRC"
+          ? linha.fechado_por
+          : null,
       // Nulo fica nulo: canal fora da lista, ou consulta de antes do campo
       // existir, não é "WhatsApp" por eliminação.
       canalFechamento: canaisDeFechamento.includes(

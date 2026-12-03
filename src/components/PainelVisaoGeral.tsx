@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { variacao } from "@/lib/relatorios";
 import { formatarNumero, percentual } from "@/lib/formato";
+import { formatarReais } from "@/lib/dados/linhaDeVenda";
 import { metasPadrao } from "@/data/metas";
 import {
   descricaoDoIntervalo,
@@ -76,7 +77,7 @@ export default function PainelVisaoGeral({
           rotulo="Comparecimentos"
           valor={formatarNumero(atual.comparecimentos)}
           variacao={variacao(atual.comparecimentos, anterior.comparecimentos)}
-          detalhe={`de ${formatarNumero(atual.consultasAteAData)} consultas que já aconteceram ${quando}, pela data da consulta, igual à Agenda`}
+          detalhe={`de ${formatarNumero(atual.comDesfecho)} consultas com desfecho registrado ${quando} (compareceu, faltou ou cancelou), pela data da consulta, igual à Agenda${atual.aguardandoBaixa > 0 ? ` · ${formatarNumero(atual.aguardandoBaixa)} já passaram e aguardam baixa, fora da conta` : ""}`}
         />
         <Kpi
           rotulo="Vendas"
@@ -84,7 +85,24 @@ export default function PainelVisaoGeral({
           variacao={variacao(atual.vendas, anterior.vendas)}
           detalhe="leads do período que hoje estão em Venda Ganha"
         />
-        <SemFonteDeDados />
+        <Kpi
+          rotulo="Faturamento"
+          valor={
+            atual.vendasRegistradas === 0
+              ? "—"
+              : formatarReais(atual.faturamento)
+          }
+          variacao={
+            atual.vendasRegistradas === 0 && anterior.vendasRegistradas === 0
+              ? null
+              : variacao(atual.faturamento, anterior.faturamento)
+          }
+          detalhe={
+            atual.vendasRegistradas === 0
+              ? "nenhuma venda lançada com data neste período"
+              : `${formatarNumero(atual.vendasRegistradas)} ${atual.vendasRegistradas === 1 ? "venda lançada" : "vendas lançadas"} com data neste período · soma dos valores registrados`
+          }
+        />
       </div>
 
       {/* Indicadores secundários */}
@@ -126,9 +144,12 @@ export default function PainelVisaoGeral({
             rotulo="Origem dos agendamentos"
             valor={`${comPercentual(atual.percentualIa)} IA`}
             variacao={pontos(atual.percentualIa, anterior.percentualIa)}
-            detalhe={`${comPercentual(
-              atual.percentualIa === null ? null : 100 - atual.percentualIa,
-            )} CRC · ${formatarNumero(atual.fechadosPelaIa)} × ${formatarNumero(atual.fechadosPeloCrc)}`}
+            detalhe={
+              `${comPercentual(atual.percentualCrc)} CRC · ${formatarNumero(atual.fechadosPelaIa)} IA × ${formatarNumero(atual.fechadosPeloCrc)} CRC` +
+              (atual.fechadosSemRegistro > 0
+                ? ` · ${comPercentual(atual.percentualSemRegistro)} (${formatarNumero(atual.fechadosSemRegistro)}) não informado`
+                : "")
+            }
           />
           <Indicador
             rotulo="Canal de fechamento"
@@ -438,35 +459,6 @@ function Kpi({
       {detalhe && (
         <p className="mt-3 text-xs font-medium text-black/50">{detalhe}</p>
       )}
-    </div>
-  );
-}
-
-/**
- * O lugar do Faturamento.
- *
- * Fica reservado, e vazio, de propósito. Não existe em nenhuma tabela o valor de
- * uma venda realizada — o único campo de valor do sistema é a faixa aproximada
- * da tabela de preços da clínica, que é referência, não venda. Então o card não
- * mostra zero (que seria mentira) nem desaparece (que faria parecer que ninguém
- * pensou nisso): ele diz o que falta.
- */
-function SemFonteDeDados() {
-  return (
-    <div className="rounded-card border border-dashed border-black/20 bg-black/[0.02] p-6">
-      <p className="text-xs font-bold uppercase tracking-wide text-black/45">
-        Faturamento
-      </p>
-      <p className="mt-3 text-3xl font-extrabold tracking-tight text-black/25">
-        —
-      </p>
-      <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-black/20 px-2.5 py-1 text-[11px] font-bold text-black/50">
-        Sem fonte de dados ainda
-      </span>
-      <p className="mt-3 text-xs font-medium text-black/50">
-        Nenhuma tabela guarda o valor de venda realizada. Enquanto não guardar,
-        este número não existe.
-      </p>
     </div>
   );
 }

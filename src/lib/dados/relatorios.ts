@@ -41,6 +41,7 @@ import {
 } from "@/lib/relatorios/doBanco";
 import type { LinhaDeEventoDeEtapaDoBanco } from "@/lib/relatorios/historicoDoBanco";
 import { lerQuemRespondeu } from "@/lib/dados/respostas";
+import { lerEmPaginas } from "@/lib/supabase/lerEmPaginas";
 import { LISTA_DE_CLIENTES_DE_TESTE } from "@/lib/clientesDeTeste";
 
 export type DadosDosRelatorios = {
@@ -154,16 +155,23 @@ export async function carregarRelatorios(): Promise<DadosDosRelatorios> {
     respostaDosOrfaos,
     quemRespondeu,
   ] = await Promise.all([
-    supabase
-      .from("leads")
-      .select(CAMPOS_DO_LEAD)
-      .order("criado_em", { ascending: false })
-      .limit(TETO_DE_LINHAS),
-    supabase
-      .from("agendamentos")
-      .select(CAMPOS_DO_AGENDAMENTO)
-      .order("criado_em", { ascending: false })
-      .limit(TETO_DE_LINHAS),
+    // Em páginas, sem o teto de mil: ver `lerEmPaginas`.
+    lerEmPaginas<LinhaDeLeadDoBanco>((de, ate) =>
+      supabase
+        .from("leads")
+        .select(CAMPOS_DO_LEAD)
+        .order("criado_em", { ascending: false })
+        .order("id", { ascending: false })
+        .range(de, ate),
+    ),
+    lerEmPaginas<LinhaDeAgendamentoDoBanco>((de, ate) =>
+      supabase
+        .from("agendamentos")
+        .select(CAMPOS_DO_AGENDAMENTO)
+        .order("criado_em", { ascending: false })
+        .order("id", { ascending: false })
+        .range(de, ate),
+    ),
     // As mudanças de etapa. Sem corte por data pelo mesmo motivo dos outros: a
     // espera de um lead se mede da chegada dele, que pode ser de antes do
     // período escolhido.
@@ -260,8 +268,8 @@ export async function carregarRelatorios(): Promise<DadosDosRelatorios> {
     clinicas,
     falha: null,
     aviso: montarAviso(
-      leads.length,
-      agendamentos.length,
+      respostaDosLeads.cortado,
+      respostaDosAgendamentos.cortado,
       eventos.length,
       respostaDosOrfaos.count ?? 0,
       quemRespondeu.cortado,
@@ -270,8 +278,8 @@ export async function carregarRelatorios(): Promise<DadosDosRelatorios> {
 }
 
 function montarAviso(
-  leads: number,
-  agendamentos: number,
+  leadsCortados: boolean,
+  agendamentosCortados: boolean,
   eventos: number,
   semCliente: number,
   mensagensCortadas: boolean,
@@ -284,15 +292,15 @@ function montarAviso(
     );
   }
 
-  if (leads >= TETO_DE_LINHAS) {
+  if (leadsCortados) {
     avisos.push(
-      `O relatório está contando no máximo ${TETO_DE_LINHAS} leads, os mais recentes. Nada foi perdido no banco, mas estes números não cobrem a base inteira.`,
+      `A leitura de leads atingiu o teto de segurança. Nada foi perdido no banco, mas estes números não cobrem a base inteira.`,
     );
   }
 
-  if (agendamentos >= TETO_DE_LINHAS) {
+  if (agendamentosCortados) {
     avisos.push(
-      `O relatório está contando no máximo ${TETO_DE_LINHAS} consultas, as marcadas mais recentemente. Nada foi perdido no banco, mas estes números não cobrem a base inteira.`,
+      `A leitura de consultas atingiu o teto de segurança. Nada foi perdido no banco, mas estes números não cobrem a base inteira.`,
     );
   }
 

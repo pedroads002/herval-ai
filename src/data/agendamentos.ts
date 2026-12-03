@@ -38,7 +38,8 @@ export type Agendamento = {
   /** Dias até a consulta. Positivo é passado, negativo é consulta futura. */
   consultaEmDias: number;
   status: StatusAgendamento;
-  fechadoPor: FechadoPor;
+  /** Nulo = não informado (antes de 03/12/2026 o painel não registrava). */
+  fechadoPor: FechadoPor | null;
   /**
    * Como o agendamento foi fechado com o lead: Ligação (direta ou por
    * WhatsApp) ou WhatsApp (mensagem). Nulo em toda consulta marcada antes

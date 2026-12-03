@@ -130,31 +130,74 @@ export function motivoValido(valor: string | null): MotivoPerda | null {
 }
 
 /**
+ * O dia de calendário de um instante, em Brasília, como número comparável.
+ *
+ * Tem de ser Brasília e não o fuso de quem roda: o servidor roda em UTC, e a
+ * partir das 21h de Brasília o "hoje" dele já é amanhã. Foi isso que fez o
+ * Funil mostrar 6 em "Chegaram hoje" enquanto o banco e os Relatórios tinham 29.
+ */
+function diaEmBrasilia(instante: Date): number {
+  const [ano, mes, dia] = instante
+    .toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" })
+    .split("-")
+    .map(Number);
+  return Date.UTC(ano, mes - 1, dia);
+}
+
+/** O dia do mês em Brasília (1 a 31) de hoje. Serve ao filtro "Este mês". */
+export function diaDoMesEmBrasilia(agora: Date = new Date()): number {
+  return Number(
+    agora.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).slice(8, 10),
+  );
+}
+
+/**
  * Dias inteiros de calendário, não de vinte e quatro horas: quem chegou ontem às
  * 23h chegou "1 dia atrás" para quem olha a tela, mesmo que tenham passado duas
- * horas. É a mesma conta que o filtro "Chegaram hoje" espera.
+ * horas. É a mesma conta que o filtro "Chegaram hoje" espera, e no dia de
+ * Brasília, igual à Visão Geral e aos Relatórios.
  */
 export function diasDesde(criadoEm: string, hoje: Date): number {
   const chegada = new Date(criadoEm);
   if (Number.isNaN(chegada.getTime())) return 0;
 
-  const meiaNoiteDaChegada = new Date(
-    chegada.getFullYear(),
-    chegada.getMonth(),
-    chegada.getDate(),
-  );
-  const meiaNoiteDeHoje = new Date(
-    hoje.getFullYear(),
-    hoje.getMonth(),
-    hoje.getDate(),
-  );
-
   const dias = Math.round(
-    (meiaNoiteDeHoje.getTime() - meiaNoiteDaChegada.getTime()) / 86_400_000,
+    (diaEmBrasilia(hoje) - diaEmBrasilia(chegada)) / 86_400_000,
   );
 
-  // Lead com data no futuro (fuso do servidor à frente do nosso) conta como hoje.
+  // Lead com data no futuro (relógio adiantado) conta como hoje.
   return dias < 0 ? 0 : dias;
+}
+
+/**
+ * Quantas consultas de cada lead são remarcação: a consulta marcada depois de
+ * uma falta ou cancelamento da anterior. É a mesma regra de `idsDeRemarcacao`
+ * (Relatórios e Visão Geral); contar faltas, como o selo fazia, mostrava
+ * "1 remarcação" para quem faltou e nunca foi remarcado.
+ */
+export function contarRemarcacoesPorLead(
+  consultas: { id: number; lead_id: number; status: string; criado_em: string }[],
+): Map<number, number> {
+  const porLead = new Map<number, typeof consultas>();
+  for (const c of consultas) {
+    const fila = porLead.get(c.lead_id);
+    if (fila) fila.push(c);
+    else porLead.set(c.lead_id, [c]);
+  }
+
+  const contagem = new Map<number, number>();
+  for (const [leadId, fila] of porLead) {
+    const emOrdem = [...fila].sort(
+      (a, b) => a.criado_em.localeCompare(b.criado_em) || a.id - b.id,
+    );
+    let n = 0;
+    for (let i = 1; i < emOrdem.length; i += 1) {
+      const anterior = emOrdem[i - 1].status;
+      if (anterior === "Faltou" || anterior === "Cancelada") n += 1;
+    }
+    if (n > 0) contagem.set(leadId, n);
+  }
+  return contagem;
 }
 
 /** O movimento que a tela pediu, já conferido contra as listas fechadas. */

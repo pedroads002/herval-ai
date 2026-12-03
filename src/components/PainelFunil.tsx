@@ -20,7 +20,11 @@ import { ETAPA_GANHA, etapasFunil, type EtapaFunil } from "@/data/leads";
 import { formatarReais } from "@/lib/dados/linhaDeVenda";
 // Do módulo puro, e não de `dados/funil.ts`: aquele importa o cliente de
 // servidor do Supabase, e nada disso tem o que fazer no pacote do navegador.
-import type { ClienteDoFunil, LeadDoFunil } from "@/lib/dados/linhaDoFunil";
+import {
+  diaDoMesEmBrasilia,
+  type ClienteDoFunil,
+  type LeadDoFunil,
+} from "@/lib/dados/linhaDoFunil";
 
 const periodos = ["Todos", "Este mês", "Chegaram hoje"] as const;
 type Periodo = (typeof periodos)[number];
@@ -38,7 +42,8 @@ type FiltroDeCliente = "todos" | "sem" | number;
 
 function dentroDoPeriodo(dias: number, periodo: Periodo) {
   if (periodo === "Chegaram hoje") return dias === 0;
-  if (periodo === "Este mês") return dias <= 30;
+  // Mês calendário em Brasília: no dia 3, são os leads de 0 a 2 dias atrás.
+  if (periodo === "Este mês") return dias < diaDoMesEmBrasilia();
   return true;
 }
 

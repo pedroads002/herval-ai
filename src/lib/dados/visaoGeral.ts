@@ -48,6 +48,7 @@ import {
   canaisDeFechamento,
   type CanalDeFechamento,
 } from "@/lib/acoes/consultaDoFormulario";
+import { lerEmPaginas } from "@/lib/supabase/lerEmPaginas";
 import { LISTA_DE_CLIENTES_DE_TESTE } from "@/lib/clientesDeTeste";
 
 /** Ver o mesmo raciocínio em `dados/funil.ts`. */
@@ -78,7 +79,7 @@ type LinhaDeAgendamento = {
   data_consulta: string;
   hora_consulta: string | null;
   status: string;
-  fechado_por: string;
+  fechado_por: string | null;
   /** Nulo em consulta marcada antes deste campo existir. */
   canal_fechamento: string | null;
   confirmada: boolean;
@@ -93,7 +94,10 @@ export type ClinicaDaLista = { id: number; nome: string; ativa: boolean };
 
 export type DegrauDaConversao = { etapa: string; quantidade: number };
 
-export type MotivoContado = { motivo: MotivoPerda; quantidade: number };
+export type MotivoContado = {
+  motivo: MotivoPerda | "Sem motivo registrado";
+  quantidade: number;
+};
 
 export type Severidade = "critico" | "atencao";
 
@@ -120,6 +124,10 @@ export type ResumoDoPeriodo = {
   /** Consultas do período (pela data da consulta) que já aconteceram e tiveram presença. */
   comparecimentos: number;
   vendas: number;
+  /** Vendas lançadas na tabela `vendas` com data de venda no período. */
+  vendasRegistradas: number;
+  /** Soma do valor dessas vendas, em reais. */
+  faturamento: number;
   faltas: number;
   cancelamentos: number;
   /** Consultas do período (pela data da consulta) que já passaram. */
@@ -138,6 +146,8 @@ export type ResumoDoPeriodo = {
   remarcacoes: number;
   fechadosPelaIa: number;
   fechadosPeloCrc: number;
+  /** Sem registro de quem fechou: ficam fora do percentual IA × CRC. */
+  fechadosSemRegistro: number;
   /** Desta produção, quantas têm canal de fechamento registrado. */
   comCanalRegistrado: number;
   fechadosPorLigacao: number;
@@ -155,6 +165,9 @@ export type ResumoDoPeriodo = {
   taxaNoShow: number | null;
   taxaReagendamento: number | null;
   percentualIa: number | null;
+  percentualCrc: number | null;
+  /** Complemento: IA + CRC + não informado somam 100%. */
+  percentualSemRegistro: number | null;
   percentualLigacao: number | null;
   showRate: number | null;
   taxaAgendamento: number | null;
@@ -180,6 +193,8 @@ const RESUMO_VAZIO: ResumoDoPeriodo = {
   agendamentos: 0,
   comparecimentos: 0,
   vendas: 0,
+  vendasRegistradas: 0,
+  faturamento: 0,
   faltas: 0,
   cancelamentos: 0,
   consultasAteAData: 0,
@@ -189,6 +204,7 @@ const RESUMO_VAZIO: ResumoDoPeriodo = {
   remarcacoes: 0,
   fechadosPelaIa: 0,
   fechadosPeloCrc: 0,
+  fechadosSemRegistro: 0,
   comCanalRegistrado: 0,
   fechadosPorLigacao: 0,
   fechadosPorWhatsapp: 0,
@@ -199,6 +215,8 @@ const RESUMO_VAZIO: ResumoDoPeriodo = {
   taxaNoShow: null,
   taxaReagendamento: null,
   percentualIa: null,
+  percentualCrc: null,
+  percentualSemRegistro: null,
   percentualLigacao: null,
   showRate: null,
   taxaAgendamento: null,
@@ -235,6 +253,11 @@ function taxa(parte: number, total: number): number | null {
  */
 function complementoDa(outra: number | null): number | null {
   return outra === null ? null : 100 - outra;
+}
+
+/** O que falta para 100% depois de duas partes já arredondadas. */
+function complementoDe(a: number | null, b: number | null): number | null {
+  return a === null || b === null ? null : 100 - a - b;
 }
 
 function ehQualificado(etapa: string, motivo: string | null): boolean {
@@ -313,6 +336,8 @@ type Contexto = {
   leads: LinhaDeLead[];
   motivoDoLead: Map<number, string | null>;
   agendamentos: LinhaDeAgendamento[];
+  /** Vendas lançadas (`vendas`): valor e dia da venda. */
+  vendas: { valor: number; data_venda: string }[];
   remarcacoes: Set<number>;
   /** Ids dos leads que responderam à clínica. Ver `lib/dados/respostas.ts`. */
   responderam: Set<number>;
@@ -447,7 +472,11 @@ function montarResumo(
   const fechadosPelaIa = producao.filter(
     (consulta) => consulta.fechado_por === "IA",
   ).length;
-  const fechadosPeloCrc = producao.length - fechadosPelaIa;
+  const fechadosPeloCrc = producao.filter(
+    (consulta) => consulta.fechado_por === "CRC",
+  ).length;
+  const fechadosSemRegistro =
+    producao.length - fechadosPelaIa - fechadosPeloCrc;
 
   // Base própria, e não `producao.length`: o canal só existe para consulta
   // marcada depois dele, e contar o resto como "WhatsApp" por eliminação
@@ -511,12 +540,21 @@ function montarResumo(
     (lead) => lead.etapa === ETAPA_GANHA,
   ).length;
 
+  const vendasDoPeriodo = contexto.vendas.filter((venda) =>
+    dentroDoIntervalo(venda.data_venda, intervalo),
+  );
+  // Em centavos para a soma não acumular erro de ponto flutuante.
+  const faturamento =
+    vendasDoPeriodo.reduce((t, v) => t + Math.round(v.valor * 100), 0) / 100;
+
   return {
     leads: leadsDoPeriodo.length,
     foraDaConta,
     agendamentos: producao.length,
     comparecimentos,
     vendas,
+    vendasRegistradas: vendasDoPeriodo.length,
+    faturamento,
     faltas,
     cancelamentos,
     consultasAteAData: jaAconteceram.length,
@@ -527,6 +565,7 @@ function montarResumo(
     remarcacoes,
     fechadosPelaIa,
     fechadosPeloCrc,
+    fechadosSemRegistro,
     comCanalRegistrado: comCanal.length,
     fechadosPorLigacao,
     fechadosPorWhatsapp,
@@ -537,6 +576,11 @@ function montarResumo(
     taxaNoShow: complementoDa(showRate),
     taxaReagendamento: taxa(remarcacoes, producao.length),
     percentualIa: taxa(fechadosPelaIa, producao.length),
+    percentualCrc: taxa(fechadosPeloCrc, producao.length),
+    percentualSemRegistro: complementoDe(
+      taxa(fechadosPelaIa, producao.length),
+      taxa(fechadosPeloCrc, producao.length),
+    ),
     percentualLigacao: taxa(fechadosPorLigacao, comCanal.length),
     showRate,
     taxaAgendamento: taxa(comAgendamento.size, qualificados),
@@ -605,6 +649,10 @@ function montarAlertas(
     aguardandoConfirmacao: number;
     semDesfecho: number;
     reagendamentoSemBaixa: number;
+    /** Dos acima: já têm consulta Compareceu (a etapa é que está errada). */
+    reagendamentoJaCompareceu: number;
+    /** Dos acima: não têm nenhuma consulta registrada. */
+    reagendamentoSemConsulta: number;
   },
 ): AlertaDaVisao[] {
   const alertas: AlertaDaVisao[] = [];
@@ -689,8 +737,8 @@ function montarAlertas(
     alertas.push({
       id: "reagendamento-sem-baixa",
       severidade: "atencao",
-      problema: `${fatos.reagendamentoSemBaixa} ${um ? "lead está" : "leads estão"} em "Reagendamento" sem nenhuma consulta marcada como falta ou cancelamento.`,
-      acao: `Enquanto a consulta não receber a baixa, ${um ? "esse lead" : "esses leads"} ${um ? "não entra" : "não entram"} no no-show: a taxa fica menor do que a realidade. A etapa do card não alimenta métrica nenhuma.`,
+      problema: `${fatos.reagendamentoSemBaixa} ${um ? "lead está" : "leads estão"} em "Reagendamento" sem nenhuma consulta marcada como falta ou cancelamento${detalheDoReagendamento(fatos)}.`,
+      acao: `A etapa do card não alimenta métrica nenhuma. Se ${um ? "o lead faltou" : "faltaram"}, marque a falta na consulta (aí entra no no-show). Se ${um ? "já compareceu ou não há consulta" : "já compareceram ou não há consulta"}, corrija a etapa ou lance a consulta.`,
       destino: { texto: "Ver funil →", href: "/funil" },
     });
   }
@@ -701,6 +749,27 @@ function montarAlertas(
     if (a.severidade === b.severidade) return 0;
     return a.severidade === "critico" ? -1 : 1;
   });
+}
+
+/** Separa os leads de "Reagendamento sem baixa" pelo que a consulta deles diz. */
+function detalheDoReagendamento(fatos: {
+  reagendamentoSemBaixa: number;
+  reagendamentoJaCompareceu: number;
+  reagendamentoSemConsulta: number;
+}) {
+  const partes: string[] = [];
+  if (fatos.reagendamentoJaCompareceu > 0) {
+    partes.push(`${fatos.reagendamentoJaCompareceu} já compareceram`);
+  }
+  if (fatos.reagendamentoSemConsulta > 0) {
+    partes.push(`${fatos.reagendamentoSemConsulta} sem nenhuma consulta registrada`);
+  }
+  const outros =
+    fatos.reagendamentoSemBaixa -
+    fatos.reagendamentoJaCompareceu -
+    fatos.reagendamentoSemConsulta;
+  if (outros > 0) partes.push(`${outros} com a consulta ainda aberta`);
+  return partes.length > 0 ? ` (${partes.join(", ")})` : "";
 }
 
 export async function carregarVisaoGeral(
@@ -740,23 +809,24 @@ export async function carregarVisaoGeral(
 
     Com um cliente escolhido o `.eq` já descartava o órfão, então ali nada muda.
   */
-  let leadsDaJanela = supabase
-    .from("leads")
-    .select("id, etapa, criado_em")
-    .not("clinica_id", "is", null)
-    .gte("criado_em", primeiroInstante(janela))
-    .lte("criado_em", ultimoInstante(janela))
-    /*
-      A ordem existe por causa do teto. Sem `order`, o banco devolve as linhas
-      na ordem que quiser: passando de TETO_DE_LINHAS, nem se sabia quais mil
-      vinham, e duas aberturas da mesma tela podiam dar números diferentes sem
-      nada ter mudado no banco. Com as mais recentes primeiro, o corte passa a
-      ser sempre o mesmo e sempre o menos pior — e o aviso de corte, que a tela
-      já mostra, diz que ele aconteceu. A leitura de consultas, logo abaixo, já
-      fazia isso; as de lead tinham ficado para trás.
-    */
-    .order("criado_em", { ascending: false })
-    .limit(TETO_DE_LINHAS);
+  const leadsDaJanela = lerEmPaginas<{ id: number; etapa: string; criado_em: string }>(
+    (de, ate) => {
+      let consulta = supabase
+        .from("leads")
+        .select("id, etapa, criado_em")
+        .not("clinica_id", "is", null)
+        // Clínicas de teste ficam fora da conta, como em `clinicas` e `unidades`.
+        .not("clinica_id", "in", LISTA_DE_CLIENTES_DE_TESTE)
+        .gte("criado_em", primeiroInstante(janela))
+        .lte("criado_em", ultimoInstante(janela));
+      if (clinicaId !== null) consulta = consulta.eq("clinica_id", clinicaId);
+      // Ordem estável (com `id`) para a paginação não repetir nem pular linha.
+      return consulta
+        .order("criado_em", { ascending: false })
+        .order("id", { ascending: false })
+        .range(de, ate);
+    },
+  );
 
   // Os motivos de perda não têm filtro de período, igual ao comportamento de
   // hoje: é a foto de quem está em "Venda Perdida" agora.
@@ -764,19 +834,29 @@ export async function carregarVisaoGeral(
     .from("leads")
     .select("id, motivo_perda")
     .not("clinica_id", "is", null)
+    // Clínicas de teste ficam fora da conta, como em `clinicas` e `unidades`.
+    .not("clinica_id", "in", LISTA_DE_CLIENTES_DE_TESTE)
     .eq("etapa", ETAPA_PERDIDA)
     .order("criado_em", { ascending: false })
     .limit(TETO_DE_LINHAS);
 
   // Os leads da janela também precisam do motivo, para o cálculo de qualificado.
-  let motivosDaJanela = supabase
-    .from("leads")
-    .select("id, motivo_perda")
-    .not("clinica_id", "is", null)
-    .gte("criado_em", primeiroInstante(janela))
-    .lte("criado_em", ultimoInstante(janela))
-    .order("criado_em", { ascending: false })
-    .limit(TETO_DE_LINHAS);
+  const motivosDaJanela = lerEmPaginas<{ id: number; motivo_perda: string | null }>(
+    (de, ate) => {
+      let consulta = supabase
+        .from("leads")
+        .select("id, motivo_perda")
+        .not("clinica_id", "is", null)
+        .not("clinica_id", "in", LISTA_DE_CLIENTES_DE_TESTE)
+        .gte("criado_em", primeiroInstante(janela))
+        .lte("criado_em", ultimoInstante(janela));
+      if (clinicaId !== null) consulta = consulta.eq("clinica_id", clinicaId);
+      return consulta
+        .order("criado_em", { ascending: false })
+        .order("id", { ascending: false })
+        .range(de, ate);
+    },
+  );
 
   /*
     Os leads parados em "Reagendamento", sem corte de período.
@@ -791,15 +871,15 @@ export async function carregarVisaoGeral(
     .from("leads")
     .select("id")
     .not("clinica_id", "is", null)
+    // Clínicas de teste ficam fora da conta, como em `clinicas` e `unidades`.
+    .not("clinica_id", "in", LISTA_DE_CLIENTES_DE_TESTE)
     .eq("etapa", ETAPA_REMARCAR)
     .order("id", { ascending: true })
     .limit(TETO_DE_LINHAS);
 
   if (clinicaId !== null) {
     emReagendamento = emReagendamento.eq("clinica_id", clinicaId);
-    leadsDaJanela = leadsDaJanela.eq("clinica_id", clinicaId);
     perdidos = perdidos.eq("clinica_id", clinicaId);
-    motivosDaJanela = motivosDaJanela.eq("clinica_id", clinicaId);
   }
 
   const [
@@ -811,18 +891,22 @@ export async function carregarVisaoGeral(
     respostaDasClinicas,
     respostaDosOrfaos,
     respostaDoReagendamento,
+    respostaDasVendas,
     quemRespondeu,
   ] = await Promise.all([
     leadsDaJanela,
     motivosDaJanela,
     perdidos,
-    supabase
-      .from("agendamentos")
-      .select(
-        "id, lead_id, unidade_id, data_consulta, hora_consulta, status, fechado_por, canal_fechamento, confirmada, criado_em",
-      )
-      .order("criado_em", { ascending: false })
-      .limit(TETO_DE_LINHAS),
+    lerEmPaginas<LinhaDeAgendamento>((de, ate) =>
+      supabase
+        .from("agendamentos")
+        .select(
+          "id, lead_id, unidade_id, data_consulta, hora_consulta, status, fechado_por, canal_fechamento, confirmada, criado_em",
+        )
+        .order("criado_em", { ascending: false })
+        .order("id", { ascending: false })
+        .range(de, ate),
+    ),
     // `agendamentos` guarda a unidade, não a clínica. O recorte por cliente
     // passa por aqui — sem isso não há como filtrar consulta por clínica.
     // `order` aqui pelo mesmo motivo das leituras de lead: o teto precisa cortar
@@ -854,6 +938,19 @@ export async function carregarVisaoGeral(
       .select("id", { count: "exact", head: true })
       .is("clinica_id", null),
     emReagendamento,
+    // O valor vendido vem da tabela `vendas` (o que a equipe lança), não de
+    // lead em "Venda Ganha". Sem cliente escolhido, as clínicas de teste ficam fora.
+    clinicaId !== null
+      ? supabase
+          .from("vendas")
+          .select("valor, data_venda")
+          .eq("clinica_id", clinicaId)
+          .limit(20000)
+      : supabase
+          .from("vendas")
+          .select("valor, data_venda")
+          .not("clinica_id", "in", LISTA_DE_CLIENTES_DE_TESTE)
+          .limit(20000),
     // Só as mensagens da janela: os leads que esta tela conta chegaram dentro
     // dela, e nenhuma mensagem deles é anterior à chegada.
     lerQuemRespondeu(supabase, primeiroInstante(janela)),
@@ -867,7 +964,8 @@ export async function carregarVisaoGeral(
     respostaDasUnidades.error ??
     respostaDasClinicas.error ??
     respostaDosOrfaos.error ??
-    respostaDoReagendamento.error;
+    respostaDoReagendamento.error ??
+    respostaDasVendas.error;
 
   if (erro) {
     return {
@@ -896,9 +994,14 @@ export async function carregarVisaoGeral(
   const todosOsAgendamentos = (respostaDosAgendamentos.data ??
     []) as LinhaDeAgendamento[];
 
+  // Sem cliente escolhido, só entram consultas de unidade conhecida: a lista de
+  // unidades já deixa de fora as clínicas de teste, e `agendamentos` não tem
+  // coluna de clínica para filtrar de outro jeito.
   const agendamentos =
     clinicaId === null
-      ? todosOsAgendamentos
+      ? todosOsAgendamentos.filter((consulta) =>
+          clinicaDaUnidade.has(consulta.unidade_id),
+        )
       : todosOsAgendamentos.filter(
           (consulta) => clinicaDaUnidade.get(consulta.unidade_id) === clinicaId,
         );
@@ -917,6 +1020,10 @@ export async function carregarVisaoGeral(
     leads,
     motivoDoLead,
     agendamentos,
+    vendas: ((respostaDasVendas.data ?? []) as {
+      valor: number | string;
+      data_venda: string;
+    }[]).map((v) => ({ valor: Number(v.valor), data_venda: v.data_venda })),
     // A remarcação é calculada sobre a fila inteira, antes de qualquer corte de
     // período: é a consulta anterior do lead que decide, e ela pode ser de antes.
     remarcacoes: idsDeRemarcacao(agendamentos),
@@ -937,6 +1044,16 @@ export async function carregarVisaoGeral(
         .length,
     }))
     .sort((a, b) => b.quantidade - a.quantidade);
+
+  // Lead perdido sem motivo (ou com motivo fora da lista) entra no total; sem
+  // esta linha a soma das barras não fechava com o "N leads" do texto.
+  const somaDasBarras = motivos.reduce((t, m) => t + m.quantidade, 0);
+  if (linhasPerdidas.length > somaDasBarras) {
+    motivos.push({
+      motivo: "Sem motivo registrado",
+      quantidade: linhasPerdidas.length - somaDasBarras,
+    });
+  }
 
   const resumoAtual = montarResumo(periodo.intervalo, contexto);
 
@@ -967,9 +1084,22 @@ export async function carregarVisaoGeral(
       )
       .map((consulta) => consulta.lead_id),
   );
-  const reagendamentoSemBaixa = (
+  const leadsComCompareceu = new Set(
+    agendamentos
+      .filter((consulta) => consulta.status === STATUS_COMPARECEU)
+      .map((consulta) => consulta.lead_id),
+  );
+  const leadsComConsulta = new Set(agendamentos.map((c) => c.lead_id));
+  const semBaixa = (
     (respostaDoReagendamento.data ?? []) as { id: number }[]
-  ).filter((lead) => !leadsComBaixa.has(lead.id)).length;
+  ).filter((lead) => !leadsComBaixa.has(lead.id));
+  const reagendamentoSemBaixa = semBaixa.length;
+  const reagendamentoJaCompareceu = semBaixa.filter((l) =>
+    leadsComCompareceu.has(l.id),
+  ).length;
+  const reagendamentoSemConsulta = semBaixa.filter(
+    (l) => !leadsComConsulta.has(l.id),
+  ).length;
 
   return {
     atual: resumoAtual,
@@ -981,6 +1111,8 @@ export async function carregarVisaoGeral(
       aguardandoConfirmacao,
       semDesfecho,
       reagendamentoSemBaixa,
+      reagendamentoJaCompareceu,
+      reagendamentoSemConsulta,
     }),
     clinicas: (respostaDasClinicas.data ?? []).map((clinica) => ({
       id: clinica.id as number,
@@ -989,8 +1121,8 @@ export async function carregarVisaoGeral(
     })),
     falha: null,
     aviso: montarAviso(
-      leads.length,
-      todosOsAgendamentos.length,
+      respostaDosLeads.cortado || respostaDosMotivosDaJanela.cortado,
+      respostaDosAgendamentos.cortado,
       respostaDosOrfaos.count ?? 0,
       quemRespondeu.cortado,
     ),
@@ -998,8 +1130,8 @@ export async function carregarVisaoGeral(
 }
 
 function montarAviso(
-  leadsLidos: number,
-  agendamentosLidos: number,
+  leadsCortados: boolean,
+  agendamentosCortados: boolean,
   semCliente: number,
   mensagensCortadas: boolean,
 ) {
@@ -1011,15 +1143,15 @@ function montarAviso(
     );
   }
 
-  if (leadsLidos >= TETO_DE_LINHAS) {
+  if (leadsCortados) {
     avisos.push(
-      `Esta leitura pega no máximo ${TETO_DE_LINHAS} leads por período. Nada foi perdido no banco, mas os números abaixo podem estar incompletos — vale estreitar o período.`,
+      `Esta leitura atingiu o teto de segurança de leads. Nada foi perdido no banco, mas os números abaixo podem estar incompletos — vale estreitar o período.`,
     );
   }
 
-  if (agendamentosLidos >= TETO_DE_LINHAS) {
+  if (agendamentosCortados) {
     avisos.push(
-      `O histórico de consultas também está limitado a ${TETO_DE_LINHAS} linhas, as mais recentes. Remarcação de consulta mais antiga que isso pode não estar contada.`,
+      `O histórico de consultas atingiu o teto de segurança. Remarcação de consulta mais antiga que isso pode não estar contada.`,
     );
   }
 
