@@ -27,6 +27,7 @@ import {
   textoDoCampo,
   type ConsultaGravavel,
 } from "@/lib/acoes/consultaDoFormulario";
+import { carregarAutorizacao, ehHervalAdmin } from "@/lib/autorizacao";
 import { conferirExpediente } from "@/lib/acoes/expedienteDaConsulta";
 import {
   ETAPA_AGENDADO,
@@ -221,6 +222,30 @@ export async function marcarConsulta(
   const dados = lerConsulta(formData);
   if ("erro" in dados) return recusar(dados.erro);
 
+  /*
+    Quem fechou o agendamento (IA ou CRC) é decidido aqui, no servidor, e não
+    pelo que a tela mandar:
+      · acesso de cliente grava CRC (a equipe do cliente é a CRC) e nunca vê a
+        escolha;
+      · acesso ADM (equipe Herval) conta como IA, e na tela de chat do
+        Atendimento escolhe IA ou CRC, obrigatório. Sem escolha, não salva.
+    Nunca fica vazio por omissão: o banco também recusa gravação do painel sem
+    isso.
+  */
+  const autorizacao = await carregarAutorizacao();
+  const ehAdmin = ehHervalAdmin(autorizacao);
+  const escolhido = textoDoCampo(formData, "fechado_por");
+  const escolhaDoAdmin =
+    ehAdmin && (escolhido === "IA" || escolhido === "CRC") ? escolhido : null;
+  if (
+    ehAdmin &&
+    escolhaDoAdmin === null &&
+    textoDoCampo(formData, "tela") === "atendimento"
+  ) {
+    return recusar("Escolha quem fechou o agendamento: IA ou CRC.");
+  }
+  const fechadoPor: "IA" | "CRC" = ehAdmin ? (escolhaDoAdmin ?? "IA") : "CRC";
+
   const impedimento = await conferirCombinacao(sessao.supabase, dados);
   if (impedimento !== null) return recusar(impedimento);
 
@@ -233,7 +258,7 @@ export async function marcarConsulta(
 
   const { data: aberta, error: erroDaBusca } = await sessao.supabase
     .from("agendamentos")
-    .select("id")
+    .select("id, fechado_por")
     .eq("lead_id", dados.lead_id)
     .eq("status", "Agendada")
     .order("id", { ascending: true })
@@ -253,12 +278,21 @@ export async function marcarConsulta(
   );
   if (ocupado !== null) return recusar(ocupado);
 
+  // Remarcar não troca quem fechou: a autoria é de quem marcou. Só preenche
+  // quando estava "não informado" e o ADM escolheu de propósito.
+  const completaAutoria =
+    aberta && aberta.fechado_por === null && escolhaDoAdmin !== null
+      ? { fechado_por: escolhaDoAdmin }
+      : {};
+
   const { error } = aberta
     ? await sessao.supabase
         .from("agendamentos")
-        .update(dados)
+        .update({ ...dados, ...completaAutoria })
         .eq("id", aberta.id)
-    : await sessao.supabase.from("agendamentos").insert(dados);
+    : await sessao.supabase
+        .from("agendamentos")
+        .insert({ ...dados, fechado_por: fechadoPor });
 
   if (error) {
     // O índice único do banco é a última barreira: ela pega o caso em que duas

@@ -163,6 +163,7 @@ export default function ConversaReal({
   equipe,
   consultas,
   remarcacoes,
+  ehAdmin,
   ligacoes,
 }: {
   lead: LeadEmAtendimento | null;
@@ -185,6 +186,8 @@ export default function ConversaReal({
   consultas: Consulta[];
   /** O histórico de remarcação dessas consultas. */
   remarcacoes: Remarcacao[];
+  /** Acesso ADM (equipe Herval): escolhe IA ou CRC ao agendar. */
+  ehAdmin: boolean;
   /**
    * As tentativas de ligação já registradas para este lead, lidas do banco.
    * Hoje sempre vazia: ver o comentário no topo do arquivo.
@@ -1268,6 +1271,7 @@ export default function ConversaReal({
                     procedimentos={especialidades}
                     consultas={consultas}
                     remarcacoes={remarcacoes}
+                    ehAdmin={ehAdmin}
                     aberto={agendamentoAberto}
                     aoAlternar={setAgendamentoAberto}
                   />

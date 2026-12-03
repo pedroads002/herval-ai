@@ -52,7 +52,8 @@ export type Consulta = {
   hora: string | null;
   status: StatusDaConsulta;
   confirmada: boolean;
-  fechadoPor: FechadoPor;
+  /** Nulo = não informado. */
+  fechadoPor: FechadoPor | null;
   /** Como o agendamento foi fechado com o lead. Nulo em consulta antiga, de antes deste campo existir. */
   canalFechamento: CanalDeFechamento | null;
   observacao: string | null;
@@ -156,7 +157,7 @@ type LinhaDeAgendamento = {
   hora_consulta: string | null;
   status: string;
   confirmada: boolean;
-  fechado_por: string;
+  fechado_por: string | null;
   canal_fechamento: string | null;
   observacao: string | null;
 };
@@ -415,7 +416,10 @@ function linhaParaConsulta(linha: LinhaDeAgendamento): Consulta {
     hora: horaCurta(linha.hora_consulta),
     status: statusValido(linha.status),
     confirmada: linha.confirmada,
-    fechadoPor: linha.fechado_por === "IA" ? "IA" : "CRC",
+    fechadoPor:
+      linha.fechado_por === "IA" || linha.fechado_por === "CRC"
+        ? linha.fechado_por
+        : null,
     canalFechamento: canaisDeFechamento.includes(
       linha.canal_fechamento as CanalDeFechamento,
     )

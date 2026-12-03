@@ -126,9 +126,14 @@ export default function PainelVisaoGeral({
             rotulo="Origem dos agendamentos"
             valor={`${comPercentual(atual.percentualIa)} IA`}
             variacao={pontos(atual.percentualIa, anterior.percentualIa)}
-            detalhe={`${comPercentual(
-              atual.percentualIa === null ? null : 100 - atual.percentualIa,
-            )} CRC · ${formatarNumero(atual.fechadosPelaIa)} × ${formatarNumero(atual.fechadosPeloCrc)}`}
+            detalhe={
+              `${comPercentual(
+                atual.percentualIa === null ? null : 100 - atual.percentualIa,
+              )} CRC · ${formatarNumero(atual.fechadosPelaIa)} × ${formatarNumero(atual.fechadosPeloCrc)}` +
+              (atual.fechadosSemRegistro > 0
+                ? ` · ${formatarNumero(atual.fechadosSemRegistro)} não informado, fora da conta`
+                : "")
+            }
           />
           <Indicador
             rotulo="Canal de fechamento"

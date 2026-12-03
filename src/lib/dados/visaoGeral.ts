@@ -78,7 +78,7 @@ type LinhaDeAgendamento = {
   data_consulta: string;
   hora_consulta: string | null;
   status: string;
-  fechado_por: string;
+  fechado_por: string | null;
   /** Nulo em consulta marcada antes deste campo existir. */
   canal_fechamento: string | null;
   confirmada: boolean;
@@ -138,6 +138,8 @@ export type ResumoDoPeriodo = {
   remarcacoes: number;
   fechadosPelaIa: number;
   fechadosPeloCrc: number;
+  /** Sem registro de quem fechou: ficam fora do percentual IA × CRC. */
+  fechadosSemRegistro: number;
   /** Desta produção, quantas têm canal de fechamento registrado. */
   comCanalRegistrado: number;
   fechadosPorLigacao: number;
@@ -189,6 +191,7 @@ const RESUMO_VAZIO: ResumoDoPeriodo = {
   remarcacoes: 0,
   fechadosPelaIa: 0,
   fechadosPeloCrc: 0,
+  fechadosSemRegistro: 0,
   comCanalRegistrado: 0,
   fechadosPorLigacao: 0,
   fechadosPorWhatsapp: 0,
@@ -447,7 +450,11 @@ function montarResumo(
   const fechadosPelaIa = producao.filter(
     (consulta) => consulta.fechado_por === "IA",
   ).length;
-  const fechadosPeloCrc = producao.length - fechadosPelaIa;
+  const fechadosPeloCrc = producao.filter(
+    (consulta) => consulta.fechado_por === "CRC",
+  ).length;
+  const fechadosSemRegistro =
+    producao.length - fechadosPelaIa - fechadosPeloCrc;
 
   // Base própria, e não `producao.length`: o canal só existe para consulta
   // marcada depois dele, e contar o resto como "WhatsApp" por eliminação
@@ -527,6 +534,7 @@ function montarResumo(
     remarcacoes,
     fechadosPelaIa,
     fechadosPeloCrc,
+    fechadosSemRegistro,
     comCanalRegistrado: comCanal.length,
     fechadosPorLigacao,
     fechadosPorWhatsapp,
@@ -536,7 +544,7 @@ function montarResumo(
     responderamComAgendamento: responderamComAgendamento.size,
     taxaNoShow: complementoDa(showRate),
     taxaReagendamento: taxa(remarcacoes, producao.length),
-    percentualIa: taxa(fechadosPelaIa, producao.length),
+    percentualIa: taxa(fechadosPelaIa, fechadosPelaIa + fechadosPeloCrc),
     percentualLigacao: taxa(fechadosPorLigacao, comCanal.length),
     showRate,
     taxaAgendamento: taxa(comAgendamento.size, qualificados),

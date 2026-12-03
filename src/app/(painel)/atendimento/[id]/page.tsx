@@ -4,7 +4,7 @@ import { carregarConversa } from "@/lib/dados/atendimento";
 import { carregarCliente } from "@/lib/dados/profissionais";
 import { carregarConsultasDoLead, carregarRemarcacoesDoLead } from "@/lib/dados/agenda";
 import { carregarLigacoesDoLead } from "@/lib/dados/ligacoes";
-import { carregarAutorizacao, exigirTela, TELAS_CONTROLAVEIS } from "@/lib/autorizacao";
+import { carregarAutorizacao, ehHervalAdmin, exigirTela, TELAS_CONTROLAVEIS } from "@/lib/autorizacao";
 
 /**
  * O atendimento de um lead, lido do banco.
@@ -71,6 +71,7 @@ export default async function PaginaDoAtendimento({
         equipe={cliente.cliente?.profissionais ?? []}
         consultas={consultas}
         remarcacoes={remarcacoes}
+        ehAdmin={ehHervalAdmin(autorizacao)}
         ligacoes={ligacoes}
       />
     </>

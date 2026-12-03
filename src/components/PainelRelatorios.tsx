@@ -519,9 +519,14 @@ export default function PainelRelatorios({
             <Kpi
               rotulo="Quem fechou o agendamento"
               valor={`${comPercentual(resumo.percentualIa)} IA`}
-              detalhe={`${comPercentual(
-                resumo.percentualIa === null ? null : 100 - resumo.percentualIa,
-              )} CRC · ${formatarNumero(resumo.fechadosPelaIa)} × ${formatarNumero(resumo.fechadosPeloCrc)}`}
+              detalhe={
+                `${comPercentual(
+                  resumo.percentualIa === null ? null : 100 - resumo.percentualIa,
+                )} CRC · ${formatarNumero(resumo.fechadosPelaIa)} × ${formatarNumero(resumo.fechadosPeloCrc)}` +
+                (resumo.fechadosSemRegistro > 0
+                  ? ` · ${formatarNumero(resumo.fechadosSemRegistro)} não informado, fora da conta`
+                  : "")
+              }
             />
             <Kpi
               rotulo="Canal de fechamento"
@@ -533,10 +538,13 @@ export default function PainelRelatorios({
                     : 100 - resumo.percentualLigacao,
                 )} WhatsApp · ${formatarNumero(resumo.fechadosPorLigacao)} × ${formatarNumero(resumo.fechadosPorWhatsapp)}` +
                 (resumo.comCanalRegistrado <
-                resumo.fechadosPelaIa + resumo.fechadosPeloCrc
+                resumo.fechadosPelaIa +
+                  resumo.fechadosPeloCrc +
+                  resumo.fechadosSemRegistro
                   ? ` · ${formatarNumero(
                       resumo.fechadosPelaIa +
-                        resumo.fechadosPeloCrc -
+                        resumo.fechadosPeloCrc +
+                        resumo.fechadosSemRegistro -
                         resumo.comCanalRegistrado,
                     )} sem canal registrado, fora da conta`
                   : "")

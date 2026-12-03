@@ -77,6 +77,7 @@ export function AbaAgenda({
   procedimentos,
   consultas,
   remarcacoes = [],
+  ehAdmin = false,
   aberto,
   aoAlternar,
 }: {
@@ -87,6 +88,8 @@ export function AbaAgenda({
   procedimentos: EspecialidadeDaClinica[];
   consultas: Consulta[];
   remarcacoes?: Remarcacao[];
+  /** Só o acesso ADM (equipe Herval) escolhe quem fechou: IA ou CRC. */
+  ehAdmin?: boolean;
   /** Controlado de fora: converter uma ligação já abre o formulário. */
   aberto: boolean;
   aoAlternar: (aberto: boolean) => void;
@@ -109,6 +112,7 @@ export function AbaAgenda({
             unidades={unidades}
             equipe={equipe}
             procedimentos={procedimentos}
+            ehAdmin={ehAdmin}
             aoMarcado={() => aoAlternar(false)}
             aoCancelar={() => aoAlternar(false)}
           />
@@ -253,6 +257,7 @@ function FormularioDeConsulta({
   unidades,
   equipe,
   procedimentos,
+  ehAdmin,
   aoMarcado,
   aoCancelar,
 }: {
@@ -261,6 +266,7 @@ function FormularioDeConsulta({
   unidades: UnidadeDoCadastro[];
   equipe: ProfissionalCadastrado[];
   procedimentos: EspecialidadeDaClinica[];
+  ehAdmin: boolean;
   aoMarcado: () => void;
   aoCancelar: () => void;
 }) {
@@ -279,6 +285,7 @@ function FormularioDeConsulta({
   const [hora, setHora] = useState("");
   const [observacao, setObservacao] = useState("");
   const [canal, setCanal] = useState<CanalDeFechamento | "">("");
+  const [quemFechou, setQuemFechou] = useState<"IA" | "CRC" | "">("");
 
   /**
    * A data de hoje só é lida depois que a tela monta, para o servidor e o
@@ -501,6 +508,35 @@ function FormularioDeConsulta({
         </div>
       </div>
 
+      {ehAdmin && (
+        <div>
+          <label className={rotulo}>Quem fechou o agendamento?</label>
+          <input type="hidden" name="tela" value="atendimento" />
+          <input type="hidden" name="fechado_por" value={quemFechou} />
+          <div className="mt-1 grid grid-cols-2 gap-2">
+            {(["IA", "CRC"] as const).map((opcao) => {
+              const ativo = quemFechou === opcao;
+              return (
+                <button
+                  key={opcao}
+                  type="button"
+                  onClick={() => setQuemFechou(opcao)}
+                  aria-pressed={ativo}
+                  className={[
+                    "inline-flex items-center justify-center gap-1.5 rounded-controle border px-3 py-2 text-xs font-bold transition-colors",
+                    ativo
+                      ? "border-herval-verde bg-herval-verde/15 text-herval-preto"
+                      : "border-black/15 text-black/60 hover:border-black/30",
+                  ].join(" ")}
+                >
+                  {opcao}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div className="flex items-center justify-center gap-2">
         <button
           type="submit"
@@ -510,6 +546,7 @@ function FormularioDeConsulta({
             data === "" ||
             hora === "" ||
             canal === "" ||
+            (ehAdmin && quemFechou === "") ||
             !profissionalEscolhido
           }
           className="rounded-full bg-herval-verde px-4 py-2 text-sm font-extrabold text-herval-preto transition-colors hover:bg-herval-verdeEscuro disabled:cursor-not-allowed disabled:bg-black/10 disabled:text-black/35"

@@ -488,6 +488,8 @@ export type ResumoGeral = {
   taxaNoShow: number | null;
   fechadosPelaIa: number;
   fechadosPeloCrc: number;
+  /** Sem registro de quem fechou: ficam fora do percentual IA × CRC. */
+  fechadosSemRegistro: number;
   percentualIa: number | null;
   /** Das consultas acima, quantas têm canal de fechamento registrado. */
   comCanalRegistrado: number;
@@ -517,6 +519,7 @@ export function montarResumo(
     dentroDaFaixa(a.criadoHaDias, faixa),
   );
   const pelaIa = doPeriodo.filter((a) => a.fechadoPor === "IA").length;
+  const peloCrc = doPeriodo.filter((a) => a.fechadoPor === "CRC").length;
 
   // Base própria, e não `doPeriodo.length`: o canal só existe para consulta
   // marcada depois dele, e contar o resto como "WhatsApp" por eliminação
@@ -566,8 +569,10 @@ export function montarResumo(
     naoCompareceram,
     taxaNoShow: complementoDa(showRate),
     fechadosPelaIa: pelaIa,
-    fechadosPeloCrc: doPeriodo.length - pelaIa,
-    percentualIa: taxa(pelaIa, doPeriodo.length),
+    fechadosPeloCrc: peloCrc,
+    fechadosSemRegistro: doPeriodo.length - pelaIa - peloCrc,
+    // Base própria: só entra quem tem registro de quem fechou.
+    percentualIa: taxa(pelaIa, pelaIa + peloCrc),
     comCanalRegistrado: comCanal.length,
     fechadosPorLigacao: porLigacao,
     fechadosPorWhatsapp: comCanal.length - porLigacao,
