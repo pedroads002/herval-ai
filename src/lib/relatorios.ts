@@ -142,6 +142,11 @@ export function taxa(parte: number, total: number): number | null {
  * exceção. Derivando uma da outra, os dois números continuam certos e a soma
  * fecha. Mesma regra em `lib/dados/visaoGeral.ts`.
  */
+/** O que falta para 100% depois de duas partes já arredondadas. */
+export function complementoDe(a: number | null, b: number | null): number | null {
+  return a === null || b === null ? null : 100 - a - b;
+}
+
 export function complementoDa(outra: number | null): number | null {
   return outra === null ? null : 100 - outra;
 }
@@ -491,6 +496,9 @@ export type ResumoGeral = {
   /** Sem registro de quem fechou: ficam fora do percentual IA × CRC. */
   fechadosSemRegistro: number;
   percentualIa: number | null;
+  percentualCrc: number | null;
+  /** Complemento: IA + CRC + não informado somam 100%. */
+  percentualSemRegistro: number | null;
   /** Das consultas acima, quantas têm canal de fechamento registrado. */
   comCanalRegistrado: number;
   fechadosPorLigacao: number;
@@ -571,8 +579,13 @@ export function montarResumo(
     fechadosPelaIa: pelaIa,
     fechadosPeloCrc: peloCrc,
     fechadosSemRegistro: doPeriodo.length - pelaIa - peloCrc,
-    // Base própria: só entra quem tem registro de quem fechou.
-    percentualIa: taxa(pelaIa, pelaIa + peloCrc),
+    // Sobre o total, com o "não informado" à vista: as três partes somam 100%.
+    percentualIa: taxa(pelaIa, doPeriodo.length),
+    percentualCrc: taxa(peloCrc, doPeriodo.length),
+    percentualSemRegistro: complementoDe(
+      taxa(pelaIa, doPeriodo.length),
+      taxa(peloCrc, doPeriodo.length),
+    ),
     comCanalRegistrado: comCanal.length,
     fechadosPorLigacao: porLigacao,
     fechadosPorWhatsapp: comCanal.length - porLigacao,

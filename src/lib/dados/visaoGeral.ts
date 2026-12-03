@@ -157,6 +157,9 @@ export type ResumoDoPeriodo = {
   taxaNoShow: number | null;
   taxaReagendamento: number | null;
   percentualIa: number | null;
+  percentualCrc: number | null;
+  /** Complemento: IA + CRC + não informado somam 100%. */
+  percentualSemRegistro: number | null;
   percentualLigacao: number | null;
   showRate: number | null;
   taxaAgendamento: number | null;
@@ -202,6 +205,8 @@ const RESUMO_VAZIO: ResumoDoPeriodo = {
   taxaNoShow: null,
   taxaReagendamento: null,
   percentualIa: null,
+  percentualCrc: null,
+  percentualSemRegistro: null,
   percentualLigacao: null,
   showRate: null,
   taxaAgendamento: null,
@@ -238,6 +243,11 @@ function taxa(parte: number, total: number): number | null {
  */
 function complementoDa(outra: number | null): number | null {
   return outra === null ? null : 100 - outra;
+}
+
+/** O que falta para 100% depois de duas partes já arredondadas. */
+function complementoDe(a: number | null, b: number | null): number | null {
+  return a === null || b === null ? null : 100 - a - b;
 }
 
 function ehQualificado(etapa: string, motivo: string | null): boolean {
@@ -544,7 +554,12 @@ function montarResumo(
     responderamComAgendamento: responderamComAgendamento.size,
     taxaNoShow: complementoDa(showRate),
     taxaReagendamento: taxa(remarcacoes, producao.length),
-    percentualIa: taxa(fechadosPelaIa, fechadosPelaIa + fechadosPeloCrc),
+    percentualIa: taxa(fechadosPelaIa, producao.length),
+    percentualCrc: taxa(fechadosPeloCrc, producao.length),
+    percentualSemRegistro: complementoDe(
+      taxa(fechadosPelaIa, producao.length),
+      taxa(fechadosPeloCrc, producao.length),
+    ),
     percentualLigacao: taxa(fechadosPorLigacao, comCanal.length),
     showRate,
     taxaAgendamento: taxa(comAgendamento.size, qualificados),

@@ -127,11 +127,9 @@ export default function PainelVisaoGeral({
             valor={`${comPercentual(atual.percentualIa)} IA`}
             variacao={pontos(atual.percentualIa, anterior.percentualIa)}
             detalhe={
-              `${comPercentual(
-                atual.percentualIa === null ? null : 100 - atual.percentualIa,
-              )} CRC · ${formatarNumero(atual.fechadosPelaIa)} × ${formatarNumero(atual.fechadosPeloCrc)}` +
+              `${comPercentual(atual.percentualCrc)} CRC · ${formatarNumero(atual.fechadosPelaIa)} IA × ${formatarNumero(atual.fechadosPeloCrc)} CRC` +
               (atual.fechadosSemRegistro > 0
-                ? ` · ${formatarNumero(atual.fechadosSemRegistro)} não informado, fora da conta`
+                ? ` · ${comPercentual(atual.percentualSemRegistro)} (${formatarNumero(atual.fechadosSemRegistro)}) não informado`
                 : "")
             }
           />

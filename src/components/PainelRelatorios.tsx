@@ -520,11 +520,9 @@ export default function PainelRelatorios({
               rotulo="Quem fechou o agendamento"
               valor={`${comPercentual(resumo.percentualIa)} IA`}
               detalhe={
-                `${comPercentual(
-                  resumo.percentualIa === null ? null : 100 - resumo.percentualIa,
-                )} CRC · ${formatarNumero(resumo.fechadosPelaIa)} × ${formatarNumero(resumo.fechadosPeloCrc)}` +
+                `${comPercentual(resumo.percentualCrc)} CRC · ${formatarNumero(resumo.fechadosPelaIa)} IA × ${formatarNumero(resumo.fechadosPeloCrc)} CRC` +
                 (resumo.fechadosSemRegistro > 0
-                  ? ` · ${formatarNumero(resumo.fechadosSemRegistro)} não informado, fora da conta`
+                  ? ` · ${comPercentual(resumo.percentualSemRegistro)} (${formatarNumero(resumo.fechadosSemRegistro)}) não informado`
                   : "")
               }
             />
