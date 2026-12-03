@@ -289,8 +289,15 @@ type LinhaNota = {
  *
  * As três consultas vão juntas em vez de uma por lead. A conversa é varrida
  * uma vez e indexada na tela, como já era com o dado de exemplo.
+ *
+ * `clinicaId` filtra `leads` já na consulta, não só pelo RLS: para o acesso
+ * cliente, ler só a própria clínica (em vez de confiar inteiramente na
+ * política de linha para descartar o resto depois) reduz o volume antes de a
+ * política ter que avaliar cada linha. `null` lê todas (Herval).
  */
-export async function carregarAtendimento(): Promise<DadosDoAtendimento> {
+export async function carregarAtendimento(
+  clinicaId: number | null = null,
+): Promise<DadosDoAtendimento> {
   if (!supabaseConfigurado()) {
     return {
       ...SEM_DADOS,
@@ -302,12 +309,17 @@ export async function carregarAtendimento(): Promise<DadosDoAtendimento> {
 
   const [respostaLeads, respostaMensagens, respostaNotas, respostaClinicas] =
     await Promise.all([
-      supabase
-        .from("leads")
-        .select(
-          "id, nome, telefone, clinica_id, etapa, origem, criado_em, atendimento_ia, ia_pausada_em, ia_pausada_por",
-        )
-        .order("criado_em", { ascending: false }),
+      (() => {
+        const consulta = supabase
+          .from("leads")
+          .select(
+            "id, nome, telefone, clinica_id, etapa, origem, criado_em, atendimento_ia, ia_pausada_em, ia_pausada_por",
+          )
+          .order("criado_em", { ascending: false });
+        return clinicaId === null
+          ? consulta
+          : consulta.eq("clinica_id", clinicaId);
+      })(),
       // Em páginas: o PostgREST devolve no máximo mil linhas por pedido, e a
       // base já passou disso. Lida de uma vez só, a tela recebia só as mil
       // mensagens mais antigas e as conversas recentes apareciam sem fala.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   periodosDaVisao,
@@ -42,6 +42,10 @@ export default function FiltrosDaVisaoGeral({
   const router = useRouter();
   const [de, setDe] = useState(periodo.intervalo.de);
   const [ate, setAte] = useState(periodo.intervalo.ate);
+  // Troca de período/clínica muda só a URL, não a rota — por isso o
+  // `loading.tsx` do Next não aparece sozinho. `isPending` é o único sinal
+  // que a tela tem de "o clique já surtiu efeito, os dados estão vindo".
+  const [pendente, iniciarTransicao] = useTransition();
 
   function navegar(mudancas: Record<string, string | null>) {
     const parametros = new URLSearchParams();
@@ -58,7 +62,9 @@ export default function FiltrosDaVisaoGeral({
       if (valor !== null) parametros.set(chave, valor);
     }
 
-    router.push(`/visao-geral?${parametros.toString()}`);
+    iniciarTransicao(() => {
+      router.push(`/visao-geral?${parametros.toString()}`);
+    });
   }
 
   function escolherPeriodo(nome: NomeDoPeriodo) {
@@ -87,7 +93,12 @@ export default function FiltrosDaVisaoGeral({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-4">
+    <div
+      className={[
+        "flex flex-wrap items-center gap-4 transition-opacity",
+        pendente ? "opacity-60" : "",
+      ].join(" ")}
+    >
       {/* `flex-wrap`: com seis períodos a fila não cabe mais em tela estreita. */}
       <div className="inline-flex flex-wrap rounded-full border border-black/15 bg-herval-branco p-1">
         {periodosDaVisao.map((opcao) => {
@@ -96,10 +107,11 @@ export default function FiltrosDaVisaoGeral({
             <button
               key={opcao.nome}
               type="button"
+              disabled={pendente}
               onClick={() => escolherPeriodo(opcao.nome)}
               aria-pressed={ativo}
               className={[
-                "rounded-full px-5 py-2 text-sm font-bold transition-colors",
+                "rounded-full px-5 py-2 text-sm font-bold transition-colors disabled:cursor-wait",
                 ativo
                   ? "bg-herval-verde text-herval-preto"
                   : "text-black/60 hover:bg-black/5 hover:text-herval-preto",
@@ -117,6 +129,7 @@ export default function FiltrosDaVisaoGeral({
             type="date"
             aria-label="Início do período"
             value={de}
+            disabled={pendente}
             onChange={(evento) => mudarData("de", evento.target.value)}
             className={ESTILO_DE_CAMPO}
           />
@@ -125,6 +138,7 @@ export default function FiltrosDaVisaoGeral({
             type="date"
             aria-label="Fim do período"
             value={ate}
+            disabled={pendente}
             onChange={(evento) => mudarData("ate", evento.target.value)}
             className={ESTILO_DE_CAMPO}
           />
@@ -135,6 +149,7 @@ export default function FiltrosDaVisaoGeral({
         <select
           aria-label="Clínica"
           value={clinicaId === null ? "todas" : String(clinicaId)}
+          disabled={pendente}
           onChange={(evento) =>
             navegar({
               clinica:
@@ -153,6 +168,16 @@ export default function FiltrosDaVisaoGeral({
             </option>
           ))}
         </select>
+      )}
+
+      {pendente && (
+        <span
+          role="status"
+          aria-live="polite"
+          className="text-xs font-bold text-black/45"
+        >
+          Atualizando…
+        </span>
       )}
     </div>
   );

@@ -80,10 +80,10 @@ export default function PainelVisaoGeral({
           detalhe={`de ${formatarNumero(atual.comDesfecho)} consultas com desfecho registrado ${quando} (compareceu, faltou ou cancelou), pela data da consulta, igual à Agenda${atual.aguardandoBaixa > 0 ? ` · ${formatarNumero(atual.aguardandoBaixa)} já passaram e aguardam baixa, fora da conta` : ""}`}
         />
         <Kpi
-          rotulo="Vendas"
+          rotulo="Vendas (por etapa)"
           valor={formatarNumero(atual.vendas)}
           variacao={variacao(atual.vendas, anterior.vendas)}
-          detalhe="leads do período que hoje estão em Venda Ganha"
+          detalhe="leads que chegaram neste período e hoje estão em Venda Ganha · não é a mesma conta do Faturamento, que é por data da venda"
         />
         <Kpi
           rotulo="Faturamento"
@@ -254,8 +254,11 @@ export default function PainelVisaoGeral({
 
           <p className="mt-2 text-xs font-medium leading-relaxed text-black/50">
             Sempre o mesmo grupo de gente: os leads que chegaram {quando},
-            acompanhados até onde cada um chegou. Cada degrau está dentro do
-            anterior, por isso a queda é queda de verdade.
+            acompanhados até onde cada um chegou, até hoje — não até o fim do
+            período. Cada degrau está dentro do anterior, por isso a queda é
+            queda de verdade. Os cartões acima contam outra coisa: eventos
+            (agendamento, comparecimento) pela própria data, iguais à Agenda —
+            por isso os números daqui e os de cima não precisam bater.
           </p>
 
           <div className="mt-7 space-y-5">
