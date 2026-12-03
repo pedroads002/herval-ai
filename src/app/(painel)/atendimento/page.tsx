@@ -5,6 +5,7 @@ import { carregarAtendimento } from "@/lib/dados/atendimento";
 import {
   carregarAutorizacao,
   exigirTela,
+  operacaoDoUsuario,
   TELAS_CONTROLAVEIS,
 } from "@/lib/autorizacao";
 
@@ -41,8 +42,13 @@ import {
  * é ligado), então depender dela seria dívida na certa.
  */
 export default async function PaginaAtendimento() {
-  const [{ leads, mensagens, clinicas, falha }, autorizacao] =
-    await Promise.all([carregarAtendimento(), carregarAutorizacao()]);
+  // Autorização primeiro, e não em paralelo com a leitura do atendimento: só
+  // com ela em mãos sabemos se o usuário é cliente e, se for, de qual
+  // clínica — para já filtrar `leads` nessa consulta (ver `carregarAtendimento`).
+  const autorizacao = await carregarAutorizacao();
+  const { leads, mensagens, clinicas, falha } = await carregarAtendimento(
+    operacaoDoUsuario(autorizacao),
+  );
 
   await exigirTela(TELAS_CONTROLAVEIS.ATENDIMENTO, autorizacao);
 
