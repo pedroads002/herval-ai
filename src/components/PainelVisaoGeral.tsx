@@ -80,10 +80,10 @@ export default function PainelVisaoGeral({
           detalhe={`de ${formatarNumero(atual.comDesfecho)} consultas com desfecho registrado ${quando} (compareceu, faltou ou cancelou), pela data da consulta, igual à Agenda${atual.aguardandoBaixa > 0 ? ` · ${formatarNumero(atual.aguardandoBaixa)} já passaram e aguardam baixa, fora da conta` : ""}`}
         />
         <Kpi
-          rotulo="Vendas (por etapa)"
-          valor={formatarNumero(atual.vendas)}
-          variacao={variacao(atual.vendas, anterior.vendas)}
-          detalhe="leads que chegaram neste período e hoje estão em Venda Ganha · não é a mesma conta do Faturamento, que é por data da venda"
+          rotulo="Vendas"
+          valor={formatarNumero(atual.vendasRegistradas)}
+          variacao={variacao(atual.vendasRegistradas, anterior.vendasRegistradas)}
+          detalhe="vendas lançadas com data da venda neste período · mesma conta do Faturamento, em quantidade"
         />
         <Kpi
           rotulo="Faturamento"
