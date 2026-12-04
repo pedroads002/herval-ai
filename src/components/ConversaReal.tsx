@@ -704,30 +704,32 @@ export default function ConversaReal({
               Quem pausou e a que horas não fica aqui: fica no Log, que é onde
               o histórico do atendimento mora.
             */}
-            <button
-              type="button"
-              onClick={alternarIa}
-              disabled={mudandoIa}
-              aria-pressed={iaPausada}
-              title={
-                iaPausada
-                  ? "A Helô está pausada neste lead. Clique para reativar."
-                  : "A Helô está atendendo este lead. Clique para pausar."
-              }
-              className={[
-                "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-extrabold transition-colors disabled:opacity-60",
-                iaPausada
-                  ? "border border-black/20 bg-herval-branco text-black/70 hover:border-black/35"
-                  : "bg-herval-verde/15 text-herval-preto hover:bg-herval-verde/25",
-              ].join(" ")}
-            >
-              {iaPausada ? (
-                <BotOff className="h-3.5 w-3.5" />
-              ) : (
-                <Bot className="h-3.5 w-3.5" />
-              )}
-              {iaPausada ? "Helô pausada" : "Helô ativa"}
-            </button>
+            {ehAdmin && (
+              <button
+                type="button"
+                onClick={alternarIa}
+                disabled={mudandoIa}
+                aria-pressed={iaPausada}
+                title={
+                  iaPausada
+                    ? "A Helô está pausada neste lead. Clique para reativar."
+                    : "A Helô está atendendo este lead. Clique para pausar."
+                }
+                className={[
+                  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-extrabold transition-colors disabled:opacity-60",
+                  iaPausada
+                    ? "border border-black/20 bg-herval-branco text-black/70 hover:border-black/35"
+                    : "bg-herval-verde/15 text-herval-preto hover:bg-herval-verde/25",
+                ].join(" ")}
+              >
+                {iaPausada ? (
+                  <BotOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Bot className="h-3.5 w-3.5" />
+                )}
+                {iaPausada ? "Helô pausada" : "Helô ativa"}
+              </button>
+            )}
 
             {/*
               As vendas do lead: registrar, corrigir e apagar, no mesmo modal
