@@ -487,37 +487,8 @@ export default function PainelAgenda({
           </span>{" "}
           {itensVisiveis.length === 1 ? "consulta" : "consultas"} no período ·{" "}
           {leads.length} leads em Agendamento ou Comparecimento no Funil
-          {semHorario.length > 0 && ` · ${semHorario.length} sem horário`}
         </p>
       </div>
-
-      {semHorario.length > 0 && (
-        <section className="rounded-card border border-black/10 bg-herval-branco p-6 shadow-card">
-          <h3 className="text-sm font-extrabold tracking-tight text-herval-preto">
-            Aguardando horário
-          </h3>
-          <p className="mt-1 text-xs font-medium text-black/50">
-            Estão em etapa de agenda no Funil e não têm consulta marcada em
-            aberto — inclui quem faltou e precisa remarcar. Use &quot;Nova
-            Consulta&quot; para dar uma data.
-          </p>
-          <ul className="mt-4 flex flex-wrap gap-2.5">
-            {semHorario.map((lead) => (
-              <li
-                key={lead.id}
-                className="rounded-controle border border-black/10 bg-black/[0.03] px-3.5 py-2.5"
-              >
-                <p className="text-sm font-bold text-herval-preto">
-                  {lead.nome}
-                </p>
-                <p className="text-xs font-medium text-black/45">
-                  {[lead.telefone, lead.etapa].filter(Boolean).join(" · ")}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {modo === "Semana" ? (
         <GradeSemana
@@ -571,14 +542,43 @@ function linhasDaGrade(itens: ItemAgenda[], ocupados: HorarioOcupado[]) {
     if (item.consulta.hora) horas.add(`${item.consulta.hora.slice(0, 2)}:00`);
   }
   // O que está ocupado na Google Agenda cresce a grade pelo mesmo motivo: um
-  // compromisso às 19:30 fora da faixa de funcionamento não pode ficar invisível.
+  // compromisso às 19:30 fora da faixa de funcionamento não pode ficar
+  // invisível. Entra toda hora cheia do início ao fim do bloco — não só a
+  // primeira — senão um fechamento de agenda das 10h às 22h (cirurgia,
+  // feriado, recesso) não teria nem linha pra aparecer depois das 10h.
   for (const ocupado of ocupados) {
-    horas.add(`${ocupado.hora.slice(0, 2)}:00`);
+    const inicio = Number(ocupado.hora.slice(0, 2));
+    const fim = ocupado.horaFim ? Number(ocupado.horaFim.slice(0, 2)) : inicio;
+    for (let h = inicio; h <= fim; h++) {
+      horas.add(`${String(h).padStart(2, "0")}:00`);
+    }
   }
   return [...horas].sort();
 }
 
-/** O horário ocupado cai nesta linha da grade, pela mesma regra da consulta. */
+function paraMinutos(horaCheia: string) {
+  const [h, m] = horaCheia.split(":").map(Number);
+  return h * 60 + (m || 0);
+}
+
+/**
+ * Esta linha da grade (uma hora cheia) cai dentro do intervalo ocupado,
+ * mesmo que o bloco tenha começado numa hora anterior. Sem isso, um
+ * fechamento de agenda de várias horas (cirurgia, feriado, recesso) só
+ * aparecia na primeira hora, e o resto do dia parecia livre por engano.
+ */
+function ocupadoNoIntervalo(ocupado: HorarioOcupado, hora: string) {
+  const inicioLinha = paraMinutos(hora);
+  const fimLinha = inicioLinha + 60;
+  const inicioOcupado = paraMinutos(ocupado.hora);
+  const fimOcupado =
+    ocupado.horaFim && ocupado.horaFim !== ocupado.hora
+      ? paraMinutos(ocupado.horaFim)
+      : inicioOcupado + 1;
+  return inicioOcupado < fimLinha && fimOcupado > inicioLinha;
+}
+
+/** A linha onde o cartão com o título e o horário completo é mostrado. */
 function ocupadoNaLinha(ocupado: HorarioOcupado, hora: string) {
   return ocupado.hora.slice(0, 2) === hora.slice(0, 2);
 }
@@ -612,6 +612,24 @@ function BlocoOcupado({ ocupado }: { ocupado: HorarioOcupado }) {
         {faixa}
       </p>
     </div>
+  );
+}
+
+/**
+ * A continuação de um bloco ocupado nas horas depois da primeira — mesma
+ * faixa cinza, sem repetir o título e o horário em toda linha.
+ */
+function BlocoOcupadoContinuacao({ ocupado }: { ocupado: HorarioOcupado }) {
+  const faixa =
+    ocupado.horaFim && ocupado.horaFim !== ocupado.hora
+      ? `${ocupado.hora} às ${ocupado.horaFim}`
+      : ocupado.hora;
+
+  return (
+    <div
+      title={`Ocupado na Google Agenda · ${faixa}${ocupado.titulo ? ` · ${ocupado.titulo}` : ""}`}
+      className="h-full min-h-[2.25rem] rounded-controle border border-dashed border-black/10 bg-black/[0.04]"
+    />
   );
 }
 
@@ -807,7 +825,7 @@ function GradeSemana({
                   mesmaData(item.data, dia) && naLinha(item.consulta, hora),
               );
               const ocupadosDoDia = ocupados.filter(
-                (o) => o.dia === textoDoDia(dia) && ocupadoNaLinha(o, hora),
+                (o) => o.dia === textoDoDia(dia) && ocupadoNoIntervalo(o, hora),
               );
 
               return (
@@ -823,9 +841,16 @@ function GradeSemana({
                       {...buscadores}
                     />
                   ))}
-                  {ocupadosDoDia.map((ocupado) => (
-                    <BlocoOcupado key={ocupado.id} ocupado={ocupado} />
-                  ))}
+                  {ocupadosDoDia.map((ocupado) =>
+                    ocupadoNaLinha(ocupado, hora) ? (
+                      <BlocoOcupado key={ocupado.id} ocupado={ocupado} />
+                    ) : (
+                      <BlocoOcupadoContinuacao
+                        key={`${ocupado.id}-cont`}
+                        ocupado={ocupado}
+                      />
+                    ),
+                  )}
                 </div>
               );
             })}
@@ -985,10 +1010,17 @@ function GradeDia({
             {mostrarOcupados && (
               <div className="min-h-[3.5rem] space-y-1.5 border-l border-black/10 bg-black/[0.02] p-1.5">
                 {ocupadosDoDia
-                  .filter((o) => ocupadoNaLinha(o, hora))
-                  .map((ocupado) => (
-                    <BlocoOcupado key={ocupado.id} ocupado={ocupado} />
-                  ))}
+                  .filter((o) => ocupadoNoIntervalo(o, hora))
+                  .map((ocupado) =>
+                    ocupadoNaLinha(ocupado, hora) ? (
+                      <BlocoOcupado key={ocupado.id} ocupado={ocupado} />
+                    ) : (
+                      <BlocoOcupadoContinuacao
+                        key={`${ocupado.id}-cont`}
+                        ocupado={ocupado}
+                      />
+                    ),
+                  )}
               </div>
             )}
           </div>
