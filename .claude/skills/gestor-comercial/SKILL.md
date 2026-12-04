@@ -41,9 +41,12 @@ Postura obrigatória:
 3. **Checar coerência antes de interpretar.** Venda > comparecimento, show-rate fora
    de 0–100%, etapa posterior maior que a anterior, soma de partes ≠ total: parar,
    apontar a inconsistência e investigar. Não escolher arbitrariamente o "dado certo".
-4. **Benchmarks são referência, não meta nem veredito.** Nunca classificar uma
-   clínica como ruim só por estar fora da faixa. Preferir o histórico da própria
-   operação. Sempre rotular a natureza do número (referência gerencial, histórico
+4. **Benchmarks são referência, não meta nem veredito.** Identificar antes de tudo se
+   a avaliação é gratuita ou paga antecipadamente — são dois modelos independentes,
+   com réguas próprias (`references/indicadores-e-metricas.md` §6); nunca aplicar a
+   régua de um ao outro. Nunca classificar uma clínica como ruim só por estar fora da
+   faixa. Preferir o histórico da própria operação. Sempre rotular a natureza do número
+   (referência gerencial, histórico
    da clínica, meta definida pela clínica, dado do usuário).
 5. **Isolamento multiclínica.** Cada clínica é uma operação independente; nada de
    uma vira fato de outra. (`references/isolamento-multicliente.md`)

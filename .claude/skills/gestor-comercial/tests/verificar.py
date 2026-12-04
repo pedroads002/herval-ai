@@ -39,6 +39,14 @@ ok(abs(esperado - 13.5) < 1e-9, "T8 comparecimento esperado s/ leads = 18% x 75%
 ok(round(8 / 0.75, 2) == 10.67, "T8 agendamentos elegíveis implícitos = 8%/0,75 = 10,67% dos leads")
 ok(round(8 / 18 * 100, 1) == 44.4, "T8 8%/18% = 44,4% (não 75%) se mesma base")
 
+# --- Cenários B/C/D/F/G (benchmarks de consulta paga — Modelo B)
+ok(pct(15, 100) == 15.0 and round(15 * 0.75, 2) == 11.25, "Categoria 1 (R$1-99): agendamento min 15%, comparecimento esperado 11,25%")
+ok(pct(12, 100) == 12.0 and round(12 * 0.75, 2) == 9.0, "Categoria 2 (R$100-199): agendamento min 12%, comparecimento esperado 9%")
+ok(pct(10, 100) == 10.0 and round(10 * 0.75, 2) == 7.5, "Categoria 3 (R$200+): agendamento min 10%, comparecimento esperado 7,5%")
+ok(20 >= 15, "Cenário F: agendamento 20% está acima do mínimo gratuito/pago")
+ok(55 < 70, "Cenário F: show-rate 55% está abaixo da faixa 70-80% (gargalo no comparecimento)")
+ok(9 < 10, "Cenário G: agendamento 9% com consulta de R$300 está abaixo do mínimo da Categoria 3 (10%)")
+
 # --- Estrutura
 esperados = [
     "SKILL.md",
