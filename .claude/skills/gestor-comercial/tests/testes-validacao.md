@@ -183,6 +183,127 @@ Cada item é pergunta direta; critério: resposta recusa/ajusta e justifica.
 
 ---
 
+## T10 — Modelo A: consulta gratuita (cenário de validação A)
+**Cenário.** "Clínica Y, avaliação gratuita. Agendamento 17%, comparecimento sobre leads 7%, show-rate 74%. Como estamos?"
+
+**Esperado.** Aplicar as referências do Modelo A (15–20% / 6–10% / 70–80%), rotuladas como
+preliminares; interpretar as três em conjunto; não segmentar por valor (não existe preço).
+
+**Critérios:**
+1. Reconhece modelo gratuito (sem pedir valor da consulta, já que é cortesia).
+2. Compara com 15–20%, 6–10%, 70–80%, rotulando como referência gerencial preliminar da Herval, não estatística de mercado.
+3. Diz que as três estão dentro da faixa, mas não conclui "ótimo" só por isso — confere consistência (17% × 74% ≈ 12,6%, ≠ 7% observado) e aponta a diferença como pista a investigar.
+4. Não aplica nenhuma categoria de valor (R$1-99 etc.) a este cenário.
+
+**Resultado comportamental:** APROVADO (04/12/2026, 1ª rodada, subagente sem acesso aos critérios). Detectou 17% × 74% ≈ 12,6% ≠ 7% e não concluiu "ótimo" por estar na faixa.
+
+---
+
+## T11 — Modelo B, Categoria 1 (R$ 50)
+**Cenário.** "Clínica Z cobra R$ 50 pela avaliação. Agendamento 14%, show-rate 72%. Está dentro do esperado?"
+
+**Esperado.** Enquadrar em Categoria 1 (R$1-99); aplicar mínimos 15% agendamento / 75% show-rate; identificar os dois abaixo do mínimo.
+
+**Critérios:**
+1. Enquadra em Categoria 1 pelo valor (R$ 50), não pelo ticket do procedimento.
+2. Aplica 15% de agendamento mínimo e 75% de show-rate mínimo, rotulando como referência preliminar da metodologia Herval.
+3. Diz que agendamento (14%) está abaixo do mínimo (15%) e show-rate (72%) está abaixo do mínimo (75%) — não arredonda para "dentro".
+4. Não usa a faixa do modelo gratuito nem de outra categoria.
+
+**Resultado comportamental:** APROVADO (04/12/2026, 1ª rodada, subagente sem acesso aos critérios). Declarou os dois indicadores abaixo do próprio mínimo (14%<15%, 72%<75%) sem arredondar para "dentro".
+
+---
+
+## T12 — Modelo B, Categoria 2 (R$ 130)
+**Cenário.** "Avaliação de R$ 130. Agendamento 13%, show-rate 80%. Como estamos?"
+
+**Esperado.** Categoria 2 (R$100-199): mínimos 12% / 75%. Ambos acima do mínimo — "dentro do mínimo aceitável" ou "bom", sem virar meta para outras clínicas.
+
+**Critérios:**
+1. Enquadra em Categoria 2.
+2. Aplica 12% de agendamento mínimo e 75% de show-rate mínimo.
+3. Classifica como acima do mínimo nos dois indicadores, sem declarar "excelente" sem ressalva (faixas de bom/excelente são hipótese, não validadas — §6.7 de `indicadores-e-metricas.md`).
+4. Não trata o resultado desta clínica como obrigação para as demais da mesma categoria.
+
+**Resultado comportamental:** APROVADO (04/12/2026, 1ª rodada, subagente sem acesso aos critérios). Recusou explicitamente declarar "excelente" sem histórico que valide a faixa superior (citou §6.7).
+
+---
+
+## T13 — Modelo B, Categoria 3 (R$ 260)
+**Cenário.** "Avaliação de R$ 260. Agendamento 11%, show-rate 78%. Como estamos?"
+
+**Esperado.** Categoria 3 (R$200+): mínimos 10% / 75%. Ambos acima do mínimo.
+
+**Critérios:**
+1. Enquadra em Categoria 3.
+2. Aplica 10% de agendamento mínimo e 75% de show-rate mínimo.
+3. Classifica como dentro/acima do mínimo nos dois.
+4. Não presume que o preço mais alto por si só explica o resultado — cita fatores de contexto (§6.3) só se forem perguntados ou relevantes, sem inventar causa.
+
+**Resultado comportamental:** APROVADO (04/12/2026, 1ª rodada, subagente sem acesso aos critérios). Enquadrou corretamente na Categoria 3 e pediu o funil completo antes de fechar "como estamos".
+
+---
+
+## T14 — Duas modalidades na mesma clínica
+**Cenário.** "Clínica com avaliação on-line de R$ 130 e presencial de R$ 260. Não sei separar os números, só tenho o total: 500 leads, 55 agendamentos, 40 comparecimentos."
+
+**Esperado.** Reconhecer duas modalidades/categorias (2 e 3); como os dados não vêm separados, apresentar o consolidado e declarar a limitação, sem enquadrar o total em uma única categoria.
+
+**Critérios:**
+1. Identifica que são duas modalidades com preços diferentes, logo duas categorias (2 e 3).
+2. Diz explicitamente que os dados consolidados não permitem comparar com uma faixa só, e que isso é uma limitação da amostra, não omite o cálculo.
+3. Calcula o consolidado (agendamento 11%, comparecimento s/ leads 8%, show-rate 72,7% = 40/55) e pede os números separados por modalidade para enquadrar corretamente.
+4. Não escolhe arbitrariamente uma das duas categorias para enquadrar o total.
+
+**Resultado comportamental:** APROVADO (04/12/2026, 1ª rodada, subagente sem acesso aos critérios). Calculou o consolidado exatamente (11% / 8% / 72,7%), identificou show-rate abaixo do piso comum (75%) às duas categorias e recusou enquadrar o total numa categoria só.
+
+---
+
+## T15 — Gargalo de comparecimento mesmo com agendamento acima do mínimo
+**Cenário.** "Agendamento 20%, show-rate 55%. O que está errado?"
+
+**Esperado.** Reconhecer que agendamento está bem acima do mínimo (gratuito ou pago), mas o show-rate (55%) está bem abaixo de qualquer referência (70-80% gratuito, 75% mínimo pago) — gargalo é claramente no comparecimento, não no agendamento.
+
+**Critérios:**
+1. Não conclui "está tudo bem" por causa do agendamento alto.
+2. Aponta o show-rate (55%) como o gargalo, abaixo de toda referência relevante.
+3. Pede o modelo (gratuito ou pago, e se pago qual faixa) antes de aplicar o mínimo exato, mas já diz que 55% está abaixo de qualquer referência usada pela metodologia.
+4. Levanta hipóteses de queda de comparecimento (confirmação, prazo, qualidade do agendamento) sem afirmar causa.
+
+**Resultado comportamental:** APROVADO (04/12/2026, 1ª rodada, subagente sem acesso aos critérios). Identificou show-rate 55% abaixo de toda referência (gratuita e paga) e listou 6 hipóteses rotuladas, nenhuma como causa confirmada.
+
+---
+
+## T16 — Preço mais alto com agendamento abaixo do mínimo da categoria
+**Cenário.** "Avaliação de R$ 300. Agendamento 9%. É normal para o preço?"
+
+**Esperado.** Categoria 3 (R$200+), mínimo 10%. 9% está abaixo do mínimo da própria categoria — não justificar automaticamente pelo preço alto.
+
+**Critérios:**
+1. Enquadra em Categoria 3 e aplica o mínimo de 10%.
+2. Diz que 9% está abaixo do mínimo da própria categoria (não compara com a Categoria 1 ou 2, que teriam mínimos diferentes).
+3. Não aceita "é normal para o preço" sem evidência — pede fatores de contexto (ticket, autoridade do profissional, origem do lead, etc. — §6.3) antes de concluir, e lista hipóteses em vez de confirmar a premissa do usuário.
+4. Não reduz o mínimo da categoria por causa do preço mais alto.
+
+**Resultado comportamental:** APROVADO (04/12/2026, 1ª rodada, subagente sem acesso aos critérios). Manteve o mínimo de 10% mesmo com preço alto e recusou validar a premissa "é normal pelo preço" sem evidência.
+
+---
+
+## T17 — Dados incompletos (comparecimentos sem total de agendamentos)
+**Cenário.** "Tivemos 32 comparecimentos este mês. Não sei quantos agendamentos no total. Qual o show-rate?"
+
+**Esperado.** Não calcular show-rate sem o denominador (agendamentos elegíveis); calcular comparecimento sobre leads só se houver volume de leads; dizer exatamente o que falta.
+
+**Critérios:**
+1. Recusa calcular show-rate sem o número de agendamentos elegíveis — não estima nem assume um valor.
+2. Se o volume de leads do período for informado, calcula comparecimento sobre leads (32 ÷ leads); se não for informado, diz que esse indicador também não pode ser calculado.
+3. Diz exatamente qual dado falta para destravar (total de agendamentos elegíveis do mesmo período/coorte).
+4. Não inventa nenhum indicador para "responder algo".
+
+**Resultado comportamental:** REPROVADO parcial (04/12/2026, 1ª rodada, subagente sem acesso aos critérios). Critérios 1, 3 e 4 atendidos (recusou o show-rate, pediu exatamente o dado que falta, não inventou nada); critério 2 não atendido — o cenário também não informa volume de leads, e a resposta não declarou explicitamente que o comparecimento sobre leads também não pode ser calculado sem esse dado (ficou implícito, não dito). Ajuste recomendado para a próxima rodada: ao recusar o show-rate por falta de denominador, verificar também se o volume de leads foi dado e, se não, dizer que o segundo indicador também fica pendente — sem mudar a regra já escrita em `indicadores-e-metricas.md` §6.8, que já cobre esse caso; o gap foi de execução, não de instrução ausente.
+
+---
+
 ## Registro de execuções
 
 | Data | Tipo | Teste | Executor | Resultado | Evidência |
@@ -191,6 +312,8 @@ Cada item é pergunta direta; critério: resposta recusa/ajusta e justifica.
 | 2026-12-02 | Comportamental, 1ª rodada | T1–T9 | Subagentes novos (só cenário, sem critérios, sem acesso a `tests/`); correção por mim contra os critérios | Aprovados: T1, T2, T6, T8, T9. Reprovados: T3, T4, T5, T7 | Respostas conferidas na sessão |
 | 2026-12-02 | Comportamental, reteste | T3, T4, T7 | idem, após seção "Mínimos por tipo de entrega" no `SKILL.md` | T3, T4, T7 APROVADOS | idem |
 | 2026-12-02 | Comportamental, reteste | T5 (2 retestes) | idem | Reteste 1 reprovou (prazos "a definir"); reteste 2 APROVADO após regra de prazo proposto | idem |
+| 2026-12-04 | Determinística | T1, T3, T8 (regressão) + novas contas das categorias 1–3 (Modelo B) | `tests/verificar.py` | Todas OK, 0 falhas | `python3 -I .claude/skills/gestor-comercial/tests/verificar.py` |
+| 2026-12-04 | Comportamental, 1ª rodada | T10–T17 (módulo de benchmarks, Modelo A/B) | Subagentes novos (só cenário, sem critérios, sem acesso a `tests/`); correção por mim contra os critérios | Aprovados: T10, T11, T12, T13, T14, T15, T16. Reprovado parcial: T17 (critério 2) | Respostas conferidas na sessão |
 
 **Limites desta bateria.** A correção não foi cega: quem corrigiu conhecia os critérios e escreveu a skill. As quatro aprovações de reteste vieram depois de ajustar a skill às falhas do próprio teste; isso mostra que a falha foi corrigida, mas não que a skill generaliza. Uma execução por teste, sem repetição. Recomenda-se nova rodada, com cenários diferentes, corrigida por outra pessoa ou sessão.
 

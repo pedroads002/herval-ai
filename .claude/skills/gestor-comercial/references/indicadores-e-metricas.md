@@ -64,8 +64,19 @@ Regras:
 
 Ao detectar incoerência: **não recalcular escolhendo um lado**. Mostrar as taxas que cada fonte permite, listar as hipóteses que explicariam e o dado que as testa.
 
-## 6. Benchmarks — referências gerenciais iniciais
-Natureza: **referências de trabalho usadas em análises anteriores desta operação; não são estatística de mercado nem metas universais.** Dependem de procedimento, ticket, público, origem, modelo de atendimento.
+## 6. Benchmarks — dois modelos comerciais independentes
+
+Antes de aplicar qualquer régua, identificar o modelo da clínica: a avaliação é
+**gratuita** ou **paga antecipadamente** (cobrada antes do dia do atendimento)?
+Perguntar se não estiver nos dados — nunca presumir pelo ticket do procedimento nem
+pelo histórico de outra clínica. Não existe uma terceira categoria de consulta paga
+só no dia do atendimento; não faz parte da operação atual da agência, não criar essa
+régua. Os dois modelos **não se misturam**: têm barreira de entrada e comportamento
+comercial diferentes, e aplicar a régua errada distorce o diagnóstico.
+
+### 6.1 Modelo A — consulta gratuita (ou cortesia)
+Natureza: **referências gerenciais internas preliminares da Herval Marketing**, não
+estatística de mercado nem meta universal.
 
 | Indicador | Faixa de referência inicial |
 | --------- | --------------------------- |
@@ -73,12 +84,113 @@ Natureza: **referências de trabalho usadas em análises anteriores desta opera�
 | Taxa de comparecimento sobre leads | 6% a 10% |
 | Show-rate | 70% a 80% |
 
-Como usar:
-- Servem para **abrir uma pergunta**, não para dar nota. "Abaixo da faixa → investigar", nunca "clínica ruim".
-- Os antigos 40% de agendamento e 30% de comparecimento **não** são critério. Não usar.
-- Sempre que existir histórico (≥ 3 meses), comparar com a **própria linha de base** e variações por origem.
-- Faixa com origem diferente (tráfego frio, indicação, base própria) tem expectativas diferentes; não comparar sem separar.
-- Verificar consistência entre as três: com 18% de agendamento e 75% de show-rate, o comparecimento esperado sobre leads é ≈ 13,5% (se mesma coorte, tudo elegível). Comparecimento observado diferente disso é pista de defasagem de período, agendamentos ainda não vencidos, denominadores diferentes ou dado errado.
+Interpretar as três **em conjunto** — nunca classificar uma operação como saudável
+por bater só um indicador; ver §6.5 para a checagem de consistência e identificar o
+gargalo real. Os antigos 40% de agendamento e 30% de comparecimento **não** são
+critério; não usar. Consulta gratuita **não** recebe segmentação por valor (não há
+preço para enquadrar).
+
+### 6.2 Modelo B — consulta paga antecipadamente (por faixa de valor)
+Segmentar pelo **valor cobrado pela avaliação** (não pelo ticket do procedimento).
+Referências gerenciais preliminares da metodologia Herval Marketing, não médias de
+mercado comprovadas.
+
+| Categoria | Faixa de valor da avaliação | Agendamento mínimo | Show-rate mínimo | Comparecimento sobre leads esperado (nos mínimos) |
+| --------- | ---------------------------- | ------------------- | ----------------- | --------------------------------------------------- |
+| 1 | R$ 1 a R$ 99 | 15% | 75% | 11,25% |
+| 2 | R$ 100 a R$ 199 | 12% | 75% | 9% |
+| 3 | R$ 200 ou mais | 10% | 75% | 7,5% |
+
+O show-rate mínimo (75%) é comum às três faixas — não presumir que preço maior
+implica show-rate maior, nem que preço menor implica maior agendamento sempre; são
+referências, não lei. O comparecimento esperado é **derivado** (agendamento mínimo ×
+show-rate mínimo), não um dado observado — serve só para checar consistência (§6.5).
+Não aplicar a mesma régua a uma clínica de R$ 50 e outra de R$ 300: cada categoria
+tem seu próprio piso. Preferir sempre a linha de base da própria clínica quando
+houver histórico (3–6 meses, de preferência).
+
+### 6.3 Fatores de contexto (explicam o resultado; não ajustam o benchmark)
+O valor da consulta não decide uma operação isoladamente. Contextualizar sempre com:
+ticket médio do procedimento principal; autoridade e posicionamento do profissional;
+percepção de valor transmitida ao público; qualidade dos leads; origem dos leads e
+campanhas; intenção de compra; complexidade do procedimento; modalidade da avaliação
+(presencial ou on-line) e valor cobrado em cada uma; se a consulta é ou não abatida
+do procedimento; região e perfil socioeconômico do público; velocidade de resposta;
+qualidade da abordagem comercial; contorno de objeções; capacidade de comunicação e
+persuasão. Esses fatores **contextualizam o diagnóstico**; nunca geram desconto ou
+ajuste percentual arbitrário no número do benchmark.
+
+### 6.4 Mesma clínica com valores ou modalidades diferentes
+Clínica com, por exemplo, avaliação on-line de R$ 130 e presencial de R$ 260: são
+**duas operações para fins de benchmark**. Sempre que os dados permitirem, calcular
+agendamento, show-rate e comparecimento sobre leads **separados por modalidade**,
+cada um na categoria do seu próprio valor (R$ 130 → Categoria 2; R$ 260 →
+Categoria 3). Não consolidar as duas automaticamente e comparar o resultado único
+com apenas uma das faixas. Sem dados suficientes para separar, apresentar o
+consolidado **e declarar essa limitação** explicitamente — não enquadrar o
+consolidado em nenhuma categoria única. Esta segmentação não existe no modelo
+gratuito (§6.1).
+
+### 6.5 Consistência entre as taxas (rodar sempre, os dois modelos)
+Verificar se agendamento × show-rate ≈ comparecimento sobre leads (mesma coorte,
+tudo elegível). Exemplos: 18% de agendamento e 75% de show-rate → comparecimento
+esperado sobre leads ≈ 13,5%; nos mínimos da Categoria 1 (15% × 75%) → 11,25%; da
+Categoria 2 (12% × 75%) → 9%; da Categoria 3 (10% × 75%) → 7,5% (são os valores já
+nas tabelas acima). Comparecimento observado diferente do esperado é pista de
+defasagem de período, agendamentos ainda não vencidos no denominador, denominadores
+diferentes entre as taxas ou dado errado — investigar antes de concluir qualquer
+coisa, nunca escolher arbitrariamente qual número está certo.
+
+### 6.6 Desfechos: comparecimento, no-show, cancelamento, reagendamento, pendente
+- Comparecimento e no-show são **desfechos diferentes**; cancelamento não entra
+  automaticamente como no-show — depende da definição vigente (ver §8 para a
+  definição em uso no painel Herval).
+- Reagendamento não é falta nem lead novo: é o mesmo agendamento adiado — identificar
+  para não contar duas vezes nem como no-show.
+- Agendamento sem data vencida (pendente) não é falta: fica fora do denominador até
+  ter desfecho (ver §4, "Agendamento elegível").
+- Show-rate e no-show sempre usam **agendamentos elegíveis da mesma coorte**.
+- Quando os únicos desfechos possíveis forem comparecimento/no-show, os percentuais
+  são complementares na base elegível (somam 100%). Havendo outros desfechos
+  (cancelamento tratado em separado, reagendado, ainda pendente), mostrar a
+  composição completa — não forçar a soma de só dois desfechos a 100%.
+- Taxa de comparecimento sobre leads é sempre calculada com **dado real**; nunca
+  estimada a partir de agendamento × show-rate como se fosse observação (essa conta
+  serve só para checar consistência, §6.5).
+
+### 6.7 Quatro níveis de desempenho
+1. Abaixo do mínimo aceitável.
+2. Dentro do mínimo aceitável.
+3. Bom desempenho.
+4. Excelente desempenho.
+
+Os mínimos de cada modelo/categoria (§6.1, §6.2) são o piso dos níveis 1↔2. As
+faixas de "bom" e "excelente" ainda não têm histórico suficiente desta metodologia
+para serem validadas — tratar como **hipótese gerencial**, nunca como padrão fechado,
+até existir dado de várias clínicas no mesmo modelo/categoria por período suficiente.
+Nunca: transformar um resultado excepcional em obrigação geral para outras clínicas;
+normalizar um resultado ruim só porque a clínica tem dificuldades específicas;
+confundir benchmark com meta contratual ou meta individual de colaborador.
+
+### 6.8 Como usar (os dois modelos)
+- Servem para **abrir uma pergunta**, não para dar nota. "Abaixo do mínimo →
+  investigar", nunca "clínica ruim".
+- Não misturar consulta gratuita com paga antecipadamente, nem aplicar a régua de uma
+  à outra; segmentação por valor só na paga.
+- Resultado ruim de uma clínica nunca é benchmark saudável para outra (isolamento,
+  `isolamento-multicliente.md`); resultado excepcional nunca é obrigação universal.
+- Nenhuma média de mercado nem percentual arbitrário fora do que está documentado
+  aqui.
+- Sempre que existir histórico (≥ 3 meses, idealmente 3–6), comparar com a **própria
+  linha de base** da clínica e variações por origem/modalidade, antes da faixa geral.
+- Consolidar taxas pelos denominadores e volumes reais, nunca por média simples de
+  percentuais mensais.
+- Faixa com origem diferente (tráfego frio, indicação, base própria) tem expectativas
+  diferentes; não comparar sem separar.
+- Faltando informação, dizer exatamente o que é possível concluir e o que não pode
+  ser calculado — nunca inventar o indicador que falta (ex.: só comparecimentos sem
+  total de agendamentos permite comparecimento sobre leads se houver volume de leads;
+  não permite estimar show-rate).
 
 ## 7. Intervalo de confiança e amostra
 Com poucos casos, taxa oscila muito. Em < 30 agendamentos, tratar show-rate como indicativo; em < 100 leads, taxa de agendamento como indicativa. Dizer isso quando relevante, sem usar como desculpa para não concluir.
