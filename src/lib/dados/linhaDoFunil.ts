@@ -36,6 +36,17 @@ export type LeadDoFunil = {
   clinicaId: number | null;
   /** Dias inteiros de calendário desde que o lead chegou. Hoje é 0. */
   diasAtras: number;
+  /**
+   * Dias inteiros de calendário desde que o lead entrou na etapa ATUAL. É o que
+   * o filtro "Este mês"/"Chegaram hoje" usa — filtrar pela chegada do lead
+   * (`diasAtras`) zerava colunas como Comparecimento ou Venda Ganha sempre que o
+   * lead tinha chegado num mês e só avançado até ali no mês seguinte.
+   *
+   * Sem evento de etapa registrado (`lead_etapa_eventos` só grava mudança feita
+   * pelo painel), cai em `diasAtras`: é a melhor informação que existe para esse
+   * lead, e continua sendo o comportamento de antes desta mudança.
+   */
+  diasNaEtapaAtras: number;
   motivoPerda: MotivoPerda | null;
   /** Quantas vezes a consulta deste lead foi remarcada depois de uma falta. */
   remarcacoes: number;
@@ -75,6 +86,12 @@ export type ContextoDoFunil = {
   faltas: Map<number, number>;
   /** Total pago e quantidade de vendas por lead, lidos de `vendas`. */
   vendas?: Map<number, { total: number; quantidade: number }>;
+  /**
+   * Quando cada lead entrou na etapa em que está hoje, lido de
+   * `lead_etapa_eventos` (a mudança mais recente para a etapa atual do lead).
+   * Ausente para quem nunca passou por uma mudança de etapa pelo painel.
+   */
+  entrouNaEtapaEm?: Map<number, string>;
 };
 
 /**
@@ -103,6 +120,10 @@ export function montarLeadDoFunil(
         : (contexto.clientes.get(linha.clinica_id) ?? null),
     clinicaId: linha.clinica_id,
     diasAtras: diasDesde(linha.criado_em, contexto.hoje),
+    diasNaEtapaAtras: diasDesde(
+      contexto.entrouNaEtapaEm?.get(linha.id) ?? linha.criado_em,
+      contexto.hoje,
+    ),
     motivoPerda: motivoValido(linha.motivo_perda),
     remarcacoes: contexto.faltas.get(linha.id) ?? 0,
     vendido: contexto.vendas?.get(linha.id)?.total ?? 0,
