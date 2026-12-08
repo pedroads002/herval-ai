@@ -129,7 +129,17 @@ const CAMPOS_DO_EVENTO =
 const CAMPOS_DO_AGENDAMENTO =
   "id, lead_id, unidade_id, profissional_id, especialidade_id, data_consulta, hora_consulta, status, confirmada, fechado_por, canal_fechamento, observacao, criado_em";
 
-export async function carregarRelatorios(): Promise<DadosDosRelatorios> {
+/**
+ * `clinicaId` vem de `operacaoDoUsuario(autorizacao)`: `null` para a Herval
+ * (lê todas as clínicas, como hoje); o id da própria operação para o cliente.
+ * Só filtra `leads`, que tem `clinica_id` direto — `agendamentos`/`eventos`
+ * não têm a coluna (só chegam à clínica via `unidade_id`/`lead_id`) e o RLS já
+ * restringe o cliente à própria operação nessas tabelas (mesmo padrão de
+ * `carregarVisaoGeral`).
+ */
+export async function carregarRelatorios(
+  clinicaId: number | null = null,
+): Promise<DadosDosRelatorios> {
   if (!supabaseConfigurado()) {
     return {
       ...SEM_DADOS,
@@ -156,14 +166,16 @@ export async function carregarRelatorios(): Promise<DadosDosRelatorios> {
     quemRespondeu,
   ] = await Promise.all([
     // Em páginas, sem o teto de mil: ver `lerEmPaginas`.
-    lerEmPaginas<LinhaDeLeadDoBanco>((de, ate) =>
-      supabase
+    lerEmPaginas<LinhaDeLeadDoBanco>((de, ate) => {
+      let consulta = supabase
         .from("leads")
         .select(CAMPOS_DO_LEAD)
         .order("criado_em", { ascending: false })
         .order("id", { ascending: false })
-        .range(de, ate),
-    ),
+        .range(de, ate);
+      if (clinicaId !== null) consulta = consulta.eq("clinica_id", clinicaId);
+      return consulta;
+    }),
     lerEmPaginas<LinhaDeAgendamentoDoBanco>((de, ate) =>
       supabase
         .from("agendamentos")
