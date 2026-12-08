@@ -111,12 +111,19 @@ export async function carregarFunil(): Promise<DadosDoFunil> {
       supabase.from("vendas").select("lead_id, valor").limit(20000),
       // Quando cada lead entrou na etapa em que está — é o que o filtro
       // "Este mês"/"Chegaram hoje" passa a usar, em vez da chegada do lead.
-      // Sem teto de 1000: tabela pequena (algumas milhares de linhas), e
-      // cortar em silêncio faria o filtro voltar a cair na chegada do lead.
-      supabase
-        .from("lead_etapa_eventos")
-        .select("lead_id, para_etapa, criado_em")
-        .limit(20000),
+      // Em páginas, como `leads`/`agendamentos` acima: o Supabase devolve no
+      // máximo mil linhas por pedido, e um `.limit(20000)` sem paginar ficava
+      // só com as primeiras mil (sem `order`, as mais antigas) — cortando
+      // fora os eventos recentes e fazendo o filtro cair de volta no
+      // `criado_em`, o próprio bug que esta leitura deveria corrigir.
+      lerEmPaginas<{ lead_id: number; para_etapa: string; criado_em: string }>(
+        (de, ate) =>
+          supabase
+            .from("lead_etapa_eventos")
+            .select("lead_id, para_etapa, criado_em")
+            .order("id", { ascending: true })
+            .range(de, ate),
+      ),
     ]);
 
   const erro =
@@ -169,11 +176,7 @@ export async function carregarFunil(): Promise<DadosDoFunil> {
   // depois para Reagendamento de novo pegaria a data da passagem errada.
   const etapaAtualPorLead = new Map(linhas.map((l) => [l.id, l.etapa]));
   const entrouNaEtapaEm = new Map<number, string>();
-  for (const evento of (respostaDosEventosDeEtapa.data ?? []) as {
-    lead_id: number;
-    para_etapa: string;
-    criado_em: string;
-  }[]) {
+  for (const evento of respostaDosEventosDeEtapa.data ?? []) {
     if (etapaAtualPorLead.get(evento.lead_id) !== evento.para_etapa) continue;
     const atual = entrouNaEtapaEm.get(evento.lead_id);
     if (!atual || evento.criado_em > atual) {
