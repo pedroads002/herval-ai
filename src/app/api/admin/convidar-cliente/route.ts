@@ -11,6 +11,7 @@ import {
   gerarToken,
   hashDoCodigo,
   expiraEm,
+  origemDaRequisicao,
 } from "@/lib/convites";
 
 /**
@@ -136,7 +137,7 @@ export async function POST(request: Request) {
     return recusar("Não deu para gerar o convite. Nada foi criado.", 500);
   }
 
-  const origem = new URL(request.url).origin;
+  const origem = origemDaRequisicao(request);
 
   return Response.json({
     ok: true,
