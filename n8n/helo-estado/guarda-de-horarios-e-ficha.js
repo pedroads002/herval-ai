@@ -16,6 +16,7 @@ const oferecidos = Array.isArray(base.oferecidos_validos) ? base.oferecidos_vali
 const agendaOk = base.agenda_ok === true;
 const temAtivo = base.tem_ativo === true;
 const leadId = Number(base.lead_id) || null;
+const recusou = base.recusou === true;
 
 function norm(s) { return String(s == null ? "" : s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
 function pad(n) { return String(n).padStart(2, "0"); }
@@ -169,6 +170,9 @@ let oferecidoEm = estado.oferecido_em ? new Date(estado.oferecido_em).toISOStrin
 if (repeticao) { /* ficha não muda: nada foi enviado */ }
 else if (texto === "SILENCIO_TOTAL") { situacao = "agendado"; horarios = []; }
 else if (ofertadosUnicos.length) { situacao = "oferecido"; horarios = ofertadosUnicos; oferecidoEm = agoraIso; }
+// Recusa limpa a oferta pendente: sem isto, uma confirmação ambígua (“ok”, “certo”)
+// numa mensagem seguinte resgatava a oferta já recusada e virava agendamento sozinho.
+else if (recusou) { situacao = "nenhum"; horarios = []; oferecidoEm = ""; }
 else if (temAtivo) { situacao = "agendado"; horarios = []; }
 
 const ultima = texto === "SILENCIO_TOTAL" ? String(estado.ultima_resposta || "") : texto.slice(0, 600);
