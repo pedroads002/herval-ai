@@ -39,11 +39,14 @@ if (estado.situacao_agendamento === "oferecido" && recente) {
 }
 
 // --- o lead escolheu um dos horários oferecidos? ---------------------------
+// Mesma lista de palavras usada para reconhecer recusa de uma oferta pendente
+// (ver "recusou" abaixo): extraída aqui para as duas checagens não se separarem.
+const NEGACAO_OFERTA = /\b(outr[oa]s? (dia|data|horario|hora|semana|periodo|turno|opcao)|nao|nunca|mas|porem|depois|infelizmente|remarc\w*|cancel\w*|desmarc\w*|so que|talvez|vou ver|vou verificar|vou confirmar|preciso ver|trocar|mudar|antes|mais cedo|mais tarde)\b/;
 function detectar(texto, cands) {
   const t = norm(texto).replace(/\s+/g, " ").trim();
   if (!t || !cands.length || t.length > 120) return null;
   if (/\?/.test(t)) return null;
-  if (/\b(outr[oa]s? (dia|data|horario|hora|semana|periodo|turno|opcao)|nao|nunca|mas|porem|depois|infelizmente|remarc\w*|cancel\w*|desmarc\w*|so que|talvez|vou ver|vou verificar|vou confirmar|preciso ver|trocar|mudar|antes|mais cedo|mais tarde)\b/.test(t)) return null;
+  if (NEGACAO_OFERTA.test(t)) return null;
   if (/\b(endereco|onde fica|localizacao|valor|preco|quanto|gratuit\w*|gratis|cortesia|parcel\w*|como funciona|qual|quais|quem|porque|por que)\b/.test(t)) return null;
 
   let s = t;
@@ -83,6 +86,12 @@ function detectar(texto, cands) {
   return null;
 }
 const escolha = (!temAtivo && oferecidos.length) ? detectar(mensagem, oferecidos) : null;
+
+// --- o lead recusou a oferta pendente? --------------------------------------
+// Sem isto, uma recusa não limpava a oferta na ficha: uma confirmação ambígua
+// numa mensagem seguinte ("ok", "certo") podia "resgatar" a oferta já recusada
+// e virar agendamento de verdade sem o lead ter escolhido nada.
+const recusou = Boolean(estado.situacao_agendamento === "oferecido" && NEGACAO_OFERTA.test(norm(mensagem)));
 
 // --- texto que entra no prompt da Helô -------------------------------------
 const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
@@ -144,6 +153,7 @@ return [{
   json: {
     escolheu: Boolean(escolha),
     escolha: escolha || null,
+    recusou: recusou,
     agenda_ok: agendaOk,
     tem_ativo: temAtivo,
     livres: livres,

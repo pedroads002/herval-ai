@@ -6,6 +6,7 @@ import {
   carregarAutorizacao,
   ehCliente,
   exigirTela,
+  operacaoDoUsuario,
   TELAS_CONTROLAVEIS,
 } from "@/lib/autorizacao";
 
@@ -15,25 +16,27 @@ import {
  * Passaram a ler o banco. Antes a tela consumia memória do navegador semeada
  * por arquivos vazios — tabela sem nenhuma linha para todo mundo, em produção.
  *
- * `exigirTela` reaproveita a `autorizacao` já carregada abaixo (ela já era
- * buscada para decidir o texto do seletor) — não dobra a ida ao banco. Um
- * colaborador sem Relatórios liberado cai na Visão Geral antes de montar a
- * tela; o menu já escondia o link, isto tranca quem digita o endereço direto.
+ * `autorizacao` vem antes da leitura dos dados, e não em paralelo (como era):
+ * o cliente só pode ler a própria clínica, e isso precisa da autorização
+ * resolvida para filtrar `leads` já na query (ver `carregarRelatorios`), não
+ * depois, na tela. `exigirTela` e o texto do seletor reaproveitam a mesma
+ * `autorizacao` — não dobra a ida ao banco. Um colaborador sem Relatórios
+ * liberado cai na Visão Geral antes de montar a tela; o menu já escondia o
+ * link, isto tranca quem digita o endereço direto.
  *
  * Sem `export const dynamic`, pelo mesmo motivo do Funil e da Visão Geral: ler
  * os cookies da sessão já torna a página dinâmica.
  */
 export default async function PaginaRelatorios() {
-  const [dados, autorizacao] = await Promise.all([
-    carregarRelatorios(),
-    carregarAutorizacao(),
-  ]);
+  const autorizacao = await carregarAutorizacao();
 
   await exigirTela(TELAS_CONTROLAVEIS.RELATORIOS, autorizacao);
 
   // Quem é cliente só tem a própria clínica em `dados.clinicas` — o seletor
   // não teria o que oferecer. Ver `seletorDeClinica` em `PainelRelatorios`.
   const clienteLogado = ehCliente(autorizacao);
+
+  const dados = await carregarRelatorios(operacaoDoUsuario(autorizacao));
 
   return (
     <>

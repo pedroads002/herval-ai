@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { carregarAutorizacao, ehHervalAdmin } from "@/lib/autorizacao";
 import { carregarPerfil } from "@/lib/perfil";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { supabaseConfigurado } from "@/lib/supabase/config";
@@ -46,6 +47,14 @@ export async function POST(request: Request) {
   const perfil = await carregarPerfil();
   if (!perfil) {
     return recusar("Sua sessão expirou. Entre de novo para continuar.", 401);
+  }
+
+  const autorizacao = await carregarAutorizacao();
+  if (!autorizacao) {
+    return recusar("Sua sessão expirou. Entre de novo para continuar.", 401);
+  }
+  if (!ehHervalAdmin(autorizacao)) {
+    return recusar("Só a Herval pode pausar ou reativar a Helô.", 403);
   }
 
   let pedido: Pedido;

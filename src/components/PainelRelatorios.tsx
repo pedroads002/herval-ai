@@ -625,7 +625,7 @@ export default function PainelRelatorios({
               "Campanha",
               "Não qualif.",
               "Qualif.",
-              "Agendados",
+              "Agendados (sem cancelamento)",
               "Até a data",
               "Consulta futura",
               "Compareceram",

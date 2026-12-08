@@ -26,6 +26,46 @@ export const TENTATIVAS_MAXIMAS_DO_CODIGO = 5;
  */
 const ALFABETO_DO_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
+/** Domínio padrão quando a requisição não chega por nenhum domínio conhecido. */
+const DOMINIO_PADRAO = "https://heloherval.com";
+
+/**
+ * Domínio em que o painel ainda responde hoje — a Herval mantém a Vercel
+ * ativa (`herval-ai.vercel.app`, e qualquer deploy/preview dela, sempre
+ * `*.vercel.app`) ao lado do domínio novo, hospedado na Hostinger.
+ */
+function ehDominioConhecido(host: string) {
+  return host === "heloherval.com" || host.endsWith(".vercel.app");
+}
+
+/**
+ * Esquema + domínio de verdade para montar um link que a pessoa vai abrir
+ * (convite, redirecionamento de confirmação de e-mail).
+ *
+ * `new URL(request.url).origin` nem sempre tem o domínio certo: atrás de um
+ * proxy reverso que não repassa o `Host` original (caso observado no domínio
+ * da Hostinger), o Next recebe o endereço interno do servidor — por isso o
+ * link saía como algo do tipo `https://0.0.0.0:3000/convite/...`, que ninguém
+ * de fora consegue abrir. Os cabeçalhos `x-forwarded-host`/`host` costumam ter
+ * o domínio de verdade, mas só são usados depois de confirmados contra os
+ * domínios conhecidos: um `Host` qualquer, mandado por quem fizer a
+ * requisição, não pode decidir para onde um link de convite ou de
+ * confirmação de cadastro aponta.
+ */
+export function origemDaRequisicao(request: Request): string {
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  if (host && ehDominioConhecido(host)) {
+    return `https://${host}`;
+  }
+  const origemDaUrl = new URL(request.url).origin;
+  try {
+    if (ehDominioConhecido(new URL(origemDaUrl).host)) return origemDaUrl;
+  } catch {
+    // origem inválida: cai no padrão abaixo.
+  }
+  return DOMINIO_PADRAO;
+}
+
 export function gerarToken() {
   return randomBytes(32).toString("base64url");
 }

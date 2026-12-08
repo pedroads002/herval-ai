@@ -5,6 +5,7 @@ import {
   codigoCorreto,
   dentroDoLimiteDeTentativas,
   TENTATIVAS_MAXIMAS_DO_CODIGO,
+  origemDaRequisicao,
 } from "@/lib/convites";
 import { validarCpfCnpj, normalizarDocumento } from "@/lib/documento";
 
@@ -112,7 +113,7 @@ export async function POST(request: Request) {
   }
 
   const supabasePublico = createClient(supabaseUrl, supabaseChaveAnon);
-  const origem = new URL(request.url).origin;
+  const origem = origemDaRequisicao(request);
 
   const { data: cadastro, error: erroDoCadastro } = await supabasePublico.auth.signUp({
     email,
