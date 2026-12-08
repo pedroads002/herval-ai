@@ -112,7 +112,7 @@ export default function PainelFunil({
     return leads.filter(
       (lead) =>
         doClienteEscolhido(lead, cliente) &&
-        dentroDoPeriodo(lead.diasAtras, periodo) &&
+        dentroDoPeriodo(lead.diasNaEtapaAtras, periodo) &&
         (termo === "" ||
           lead.nome.toLowerCase().includes(termo) ||
           lead.telefone.toLowerCase().includes(termo)),

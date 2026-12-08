@@ -70,12 +70,13 @@ export async function carregarFunil(): Promise<DadosDoFunil> {
 
   const supabase = await criarClienteServidor();
 
-  // As quatro leituras não dependem uma da outra.
+  // As cinco leituras não dependem uma da outra.
   const [
     respostaDosLeads,
     respostaDasFaltas,
     respostaDosClientes,
     respostaDasVendas,
+    respostaDosEventosDeEtapa,
   ] = await Promise.all([
       lerEmPaginas<LinhaDeLead>((de, ate) =>
         supabase
@@ -108,6 +109,14 @@ export async function carregarFunil(): Promise<DadosDoFunil> {
       // O valor vendido de cada card. Sem teto de 1000: uma clínica com muitas
       // vendas não pode ter o total cortado em silêncio.
       supabase.from("vendas").select("lead_id, valor").limit(20000),
+      // Quando cada lead entrou na etapa em que está — é o que o filtro
+      // "Este mês"/"Chegaram hoje" passa a usar, em vez da chegada do lead.
+      // Sem teto de 1000: tabela pequena (algumas milhares de linhas), e
+      // cortar em silêncio faria o filtro voltar a cair na chegada do lead.
+      supabase
+        .from("lead_etapa_eventos")
+        .select("lead_id, para_etapa, criado_em")
+        .limit(20000),
     ]);
 
   const erro =
@@ -154,7 +163,25 @@ export async function carregarFunil(): Promise<DadosDoFunil> {
     }
   }
 
-  const contexto = { hoje: new Date(), clientes, faltas, vendas };
+  // Para cada lead, a data mais recente em que ele entrou na etapa que está
+  // hoje (`linha.etapa`) — não a mais recente entre todas as etapas por que já
+  // passou, senão um lead que voltou de Reagendamento para Comparecimento e
+  // depois para Reagendamento de novo pegaria a data da passagem errada.
+  const etapaAtualPorLead = new Map(linhas.map((l) => [l.id, l.etapa]));
+  const entrouNaEtapaEm = new Map<number, string>();
+  for (const evento of (respostaDosEventosDeEtapa.data ?? []) as {
+    lead_id: number;
+    para_etapa: string;
+    criado_em: string;
+  }[]) {
+    if (etapaAtualPorLead.get(evento.lead_id) !== evento.para_etapa) continue;
+    const atual = entrouNaEtapaEm.get(evento.lead_id);
+    if (!atual || evento.criado_em > atual) {
+      entrouNaEtapaEm.set(evento.lead_id, evento.criado_em);
+    }
+  }
+
+  const contexto = { hoje: new Date(), clientes, faltas, vendas, entrouNaEtapaEm };
 
   const leads: LeadDoFunil[] = [];
   const foraDoQuadro = new Set<string>();
