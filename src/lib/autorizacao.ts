@@ -1,6 +1,15 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { supabaseConfigurado } from "@/lib/supabase/config";
+
+/**
+ * Cookie que guarda qual clínica vinculada o `colaborador_crc` está vendo
+ * agora. Só tem efeito depois de validado no backend contra
+ * `colaborador_clinicas` (ver `carregarAutorizacao`) — nunca é autorização
+ * por si só, é só a preferência de qual das clínicas já autorizadas mostrar.
+ */
+export const COOKIE_CLINICA_SELECIONADA = "colaborador_clinica_selecionada";
 
 /**
  * Quem é a pessoa logada dentro do negócio, e de qual operação.
@@ -25,6 +34,13 @@ export const PAPEIS = {
   HERVAL_ADMIN: "herval_admin",
   CLIENTE_ADMIN: "cliente_admin",
   CLIENTE_OPERACIONAL: "cliente_operacional",
+  /**
+   * Colaborador interno da Herval Marketing (CRC) — identidade global, como
+   * `herval_admin` (nunca tem `clinica_id` próprio em `autorizacoes`), mas
+   * sem nenhuma das permissões administrativas da Herval. As clínicas que ele
+   * atende vêm de `colaborador_clinicas`, nunca desta tabela.
+   */
+  COLABORADOR_CRC: "colaborador_crc",
 } as const;
 
 export type Papel = (typeof PAPEIS)[keyof typeof PAPEIS];
@@ -84,6 +100,13 @@ export type Autorizacao = {
    * a hoje); vetor vazio é "nenhuma delas", de propósito.
    */
   telasPermitidas: TelaControlavel[] | null;
+  /**
+   * Só tem valor para `colaborador_crc`: as clínicas com vínculo ativo em
+   * `colaborador_clinicas`. `null` para os outros três papéis (a pergunta não
+   * se aplica a eles) — nunca confundir com "vinculado a zero clínicas"
+   * (vetor vazio, que é um estado real e vem com tela própria).
+   */
+  clinicasVinculadas: { id: number; nome: string }[] | null;
 };
 
 function ehPapelConhecido(valor: unknown): valor is Papel {
@@ -103,6 +126,7 @@ function semAutorizacao(usuarioId: string, nome: string): Autorizacao {
     operacaoId: null,
     autorizado: false,
     telasPermitidas: null,
+    clinicasVinculadas: null,
   };
 }
 
@@ -173,6 +197,55 @@ export async function carregarAutorizacao(): Promise<Autorizacao | null> {
       operacaoId: null,
       autorizado: true,
       telasPermitidas,
+      clinicasVinculadas: null,
+    };
+  }
+
+  if (registro.papel === PAPEIS.COLABORADOR_CRC) {
+    // Defesa extra: o CHECK de `autorizacoes` já garante clinica_id null
+    // para este papel, igual a `herval_admin`.
+    if (operacaoId !== null) return semAutorizacao(user.id, nome);
+
+    const { data: vinculos } = await supabase
+      .from("colaborador_clinicas")
+      .select("clinica_id, clinicas(id, nome)")
+      .eq("usuario_id", user.id)
+      .eq("status", "ativo");
+
+    const clinicasVinculadas = (vinculos ?? [])
+      .map((linha) => {
+        const clinica = Array.isArray(linha.clinicas)
+          ? linha.clinicas[0]
+          : linha.clinicas;
+        if (!clinica || typeof clinica.id !== "number") return null;
+        return { id: clinica.id, nome: clinica.nome ?? "" };
+      })
+      .filter((c): c is { id: number; nome: string } => c !== null);
+
+    const idsVinculados = new Set(clinicasVinculadas.map((c) => c.id));
+
+    // A clínica selecionada é só uma preferência de qual mostrar — a
+    // autorização de verdade é o vínculo ativo em `colaborador_clinicas`,
+    // conferido de novo aqui, nunca o que o cookie diz por si só.
+    const cookieSelecionada = (await cookies()).get(
+      COOKIE_CLINICA_SELECIONADA,
+    )?.value;
+    const selecionadaNumero = Number(cookieSelecionada);
+    const operacaoSelecionada =
+      cookieSelecionada !== undefined &&
+      Number.isInteger(selecionadaNumero) &&
+      idsVinculados.has(selecionadaNumero)
+        ? selecionadaNumero
+        : null;
+
+    return {
+      usuarioId: user.id,
+      nome,
+      papel: PAPEIS.COLABORADOR_CRC,
+      operacaoId: operacaoSelecionada,
+      autorizado: true,
+      telasPermitidas,
+      clinicasVinculadas,
     };
   }
 
@@ -185,6 +258,7 @@ export async function carregarAutorizacao(): Promise<Autorizacao | null> {
     operacaoId,
     autorizado: true,
     telasPermitidas,
+    clinicasVinculadas: null,
   };
 }
 
@@ -193,6 +267,14 @@ export function ehHervalAdmin(autorizacao: Autorizacao | null): boolean {
   return (
     autorizacao?.autorizado === true &&
     autorizacao.papel === PAPEIS.HERVAL_ADMIN
+  );
+}
+
+/** Colaborador interno da Herval (CRC), de qualquer clínica vinculada. */
+export function ehColaboradorCrc(autorizacao: Autorizacao | null): boolean {
+  return (
+    autorizacao?.autorizado === true &&
+    autorizacao.papel === PAPEIS.COLABORADOR_CRC
   );
 }
 
