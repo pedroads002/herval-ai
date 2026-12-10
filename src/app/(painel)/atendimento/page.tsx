@@ -5,7 +5,7 @@ import { carregarAtendimento } from "@/lib/dados/atendimento";
 import {
   carregarAutorizacao,
   exigirTela,
-  operacaoDoUsuario,
+  operacaoAtivaDoUsuario,
   TELAS_CONTROLAVEIS,
 } from "@/lib/autorizacao";
 
@@ -47,7 +47,7 @@ export default async function PaginaAtendimento() {
   // clínica — para já filtrar `leads` nessa consulta (ver `carregarAtendimento`).
   const autorizacao = await carregarAutorizacao();
   const { leads, mensagens, clinicas, falha } = await carregarAtendimento(
-    operacaoDoUsuario(autorizacao),
+    operacaoAtivaDoUsuario(autorizacao),
   );
 
   await exigirTela(TELAS_CONTROLAVEIS.ATENDIMENTO, autorizacao);

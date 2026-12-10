@@ -4,9 +4,9 @@ import PainelRelatorios from "@/components/PainelRelatorios";
 import { carregarRelatorios } from "@/lib/dados/relatorios";
 import {
   carregarAutorizacao,
-  ehCliente,
+  ehOperacaoUnica,
   exigirTela,
-  operacaoDoUsuario,
+  operacaoAtivaDoUsuario,
   TELAS_CONTROLAVEIS,
 } from "@/lib/autorizacao";
 
@@ -32,11 +32,12 @@ export default async function PaginaRelatorios() {
 
   await exigirTela(TELAS_CONTROLAVEIS.RELATORIOS, autorizacao);
 
-  // Quem é cliente só tem a própria clínica em `dados.clinicas` — o seletor
-  // não teria o que oferecer. Ver `seletorDeClinica` em `PainelRelatorios`.
-  const clienteLogado = ehCliente(autorizacao);
+  // Quem é cliente (ou colaborador_crc, na clínica escolhida) só tem a
+  // própria clínica em `dados.clinicas` — o seletor não teria o que
+  // oferecer. Ver `seletorDeClinica` em `PainelRelatorios`.
+  const clienteLogado = ehOperacaoUnica(autorizacao);
 
-  const dados = await carregarRelatorios(operacaoDoUsuario(autorizacao));
+  const dados = await carregarRelatorios(operacaoAtivaDoUsuario(autorizacao));
 
   return (
     <>

@@ -21,13 +21,19 @@ const ROTULO_DO_PAPEL = {
  * (`PermissoesDoColaborador`) — `cliente_admin` nunca é restringido por tela
  * (ver `telaPermitidaParaColaborador`), então não haveria o que configurar
  * nessa linha.
+ *
+ * `somenteLeitura` (passado pela página quando quem está vendo é
+ * `colaborador_crc`) esconde esse mesmo controle: ele nunca concede nem
+ * revoga permissão de ninguém, só enxerga quem tem acesso.
  */
 export default function ListaDeEquipe({
   membros,
   idDeQuemEstaLogado,
+  somenteLeitura = false,
 }: {
   membros: MembroDaEquipe[];
   idDeQuemEstaLogado: string;
+  somenteLeitura?: boolean;
 }) {
   return (
     <Cartao titulo="Quem tem acesso">
@@ -65,7 +71,7 @@ export default function ListaDeEquipe({
                 />
               </div>
 
-              {membro.papel === PAPEIS.CLIENTE_OPERACIONAL && (
+              {!somenteLeitura && membro.papel === PAPEIS.CLIENTE_OPERACIONAL && (
                 <PermissoesDoColaborador
                   usuarioId={membro.usuarioId}
                   telasPermitidas={membro.telasPermitidas}

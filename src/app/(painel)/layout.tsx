@@ -43,13 +43,17 @@ import {
  * esconder o link não impede digitar o endereço.
  *
  * **`colaborador_crc` (CRC interno da Herval) reaproveita o `MenuLateralCliente`**,
- * sem restrição de tela por ora (`telasPermitidas: null`) e sem Equipe —
- * a matriz de permissões por tela ainda não foi ligada a este papel, só o
- * menu que impede cair no painel inteiro da Herval. Ganha também, no
- * cabeçalho, o seletor das clínicas vinculadas (`SeletorDeClinicaDoColaborador`),
- * que grava a escolha num cookie validado de novo no servidor a cada leitura
- * (`carregarAutorizacao`). **Nenhuma tela de dado (Visão Geral, Atendimento
- * etc.) usa essa escolha ainda** — é a próxima etapa, feita uma tela por vez.
+ * sem restrição de tela por tipo (`telasPermitidas: null`; a matriz de
+ * permissões deste papel é fixa, não configurável por colaborador como
+ * `telas_permitidas` é para `cliente_operacional`), com Equipe incluída
+ * (`mostrarEquipe`) — mas em modo só leitura, decidido pela própria página
+ * (ver `equipe/page.tsx`), nunca pelo menu. Ganha também, no cabeçalho, o
+ * seletor das clínicas vinculadas (`SeletorDeClinicaDoColaborador`), que
+ * grava a escolha num cookie validado de novo no servidor a cada leitura
+ * (`carregarAutorizacao`). Visão Geral, Atendimento, Funil, Relatórios e
+ * Pacientes já filtram pela clínica escolhida (`operacaoAtivaDoUsuario`);
+ * Agenda e Fila de Tarefas ainda não — ver a pendência registrada em
+ * `docs/PROGRESSO.md`.
  *
  * Sem sessão nenhuma, a pessoa nem chega a ver o painel: cai no login. Com
  * sessão mas sem autorização ativa (conta órfã — por exemplo, alguém
@@ -125,7 +129,9 @@ export default async function LayoutPainel({
           }
         />
       ) : colaboradorCrc ? (
-        <MenuLateralCliente mostrarEquipe={false} telasPermitidas={null} />
+        // mostrarEquipe: true — o CRC vê Equipe em modo só leitura (a
+        // página decide isso, não o menu). Ver `equipe/page.tsx`.
+        <MenuLateralCliente mostrarEquipe telasPermitidas={null} />
       ) : (
         <MenuLateral />
       )}

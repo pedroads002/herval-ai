@@ -1,28 +1,62 @@
+import { redirect } from "next/navigation";
 import Cabecalho from "@/components/Cabecalho";
 import ListaDeEquipe from "@/components/ListaDeEquipe";
 import ConvidarColaborador from "@/components/ConvidarColaborador";
-import { exigirClienteAdmin } from "@/lib/autorizacao";
+import {
+  carregarAutorizacao,
+  ehColaboradorCrc,
+  operacaoAtivaDoUsuario,
+  PAPEIS,
+} from "@/lib/autorizacao";
 import { carregarEquipe } from "@/lib/dados/equipe";
 
 /**
  * A Equipe: quem tem acesso ao painel desta clínica, e o convite para trazer
  * mais gente — sem precisar pedir para a Herval.
  *
- * Só `cliente_admin` abre esta tela (ver `exigirClienteAdmin`). A clínica
- * nunca vem da URL nem de formulário: é sempre `autorizacao.operacaoId`, a da
- * própria sessão — a mesma garantia que impede uma clínica de ver a equipe de
- * outra.
+ * `cliente_admin` abre em modo completo (ver `exigirClienteAdmin`, que
+ * existe mas não é mais chamado diretamente aqui — a tranca ficou inline
+ * porque agora há um segundo papel). `colaborador_crc` abre em modo
+ * **só leitura**, na clínica escolhida no seletor do cabeçalho: vê quem tem
+ * acesso, sem o convite e sem o controle de telas por colaborador — ele não
+ * concede nem revoga acesso de ninguém, isso é decisão do `cliente_admin` da
+ * clínica ou da Herval. Qualquer outro papel cai na Visão Geral.
+ *
+ * A clínica nunca vem da URL nem de formulário: para `cliente_admin` é
+ * sempre `autorizacao.operacaoId`, a da própria sessão; para `colaborador_crc`
+ * é `operacaoAtivaDoUsuario`, já validada contra o vínculo ativo.
  *
  * Sem `export const dynamic`, pelo mesmo motivo das outras telas do painel: a
  * leitura passa pelo cliente do Supabase, que lê os cookies da sessão, e isso
  * já torna a página dinâmica.
  */
 export default async function PaginaEquipe() {
-  const autorizacao = await exigirClienteAdmin();
+  const autorizacao = await carregarAutorizacao();
+  if (!autorizacao) redirect("/login");
 
-  // `exigirClienteAdmin` só deixa passar quem já tem `operacaoId` — papel
-  // cliente_admin sempre tem clínica, nunca é null.
-  const clinicaId = autorizacao.operacaoId as number;
+  const souClienteAdmin =
+    autorizacao.autorizado && autorizacao.papel === PAPEIS.CLIENTE_ADMIN;
+  const souColaboradorCrc = ehColaboradorCrc(autorizacao);
+
+  if (!souClienteAdmin && !souColaboradorCrc) redirect("/visao-geral");
+
+  const clinicaId = souClienteAdmin
+    ? (autorizacao.operacaoId as number)
+    : operacaoAtivaDoUsuario(autorizacao);
+
+  // colaborador_crc sem nenhuma clínica escolhida ainda (ou sem vínculo
+  // ativo): nada para ler, e não é falha — é a tela pedindo para escolher
+  // uma clínica no cabeçalho antes.
+  if (clinicaId === null) {
+    return (
+      <div className="space-y-6">
+        <Cabecalho
+          titulo="Equipe"
+          descricao="Escolha uma clínica no cabeçalho para ver quem tem acesso a ela."
+        />
+      </div>
+    );
+  }
 
   const { membros, falha } = await carregarEquipe(clinicaId);
 
@@ -30,7 +64,11 @@ export default async function PaginaEquipe() {
     <div className="space-y-6">
       <Cabecalho
         titulo="Equipe"
-        descricao="Quem tem acesso ao painel da sua clínica, e o convite para trazer mais gente."
+        descricao={
+          souColaboradorCrc
+            ? "Quem tem acesso ao painel desta clínica."
+            : "Quem tem acesso ao painel da sua clínica, e o convite para trazer mais gente."
+        }
       />
 
       {falha ? (
@@ -41,10 +79,11 @@ export default async function PaginaEquipe() {
         <ListaDeEquipe
           membros={membros}
           idDeQuemEstaLogado={autorizacao.usuarioId}
+          somenteLeitura={souColaboradorCrc}
         />
       )}
 
-      <ConvidarColaborador />
+      {!souColaboradorCrc && <ConvidarColaborador />}
     </div>
   );
 }

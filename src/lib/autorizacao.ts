@@ -303,6 +303,35 @@ export function operacaoDoUsuario(
 }
 
 /**
+ * Cliente OU `colaborador_crc`: alguém que opera dentro de UMA clínica por
+ * vez, nunca o seletor de "todas as clínicas" que a Herval usa. Existe para
+ * as telas que hoje só perguntavam `ehCliente(...)` para decidir entre "é a
+ * própria clínica, sem seletor" e "é a Herval, com seletor de todas" — o
+ * colaborador_crc precisa cair no primeiro ramo, não no segundo.
+ */
+export function ehOperacaoUnica(autorizacao: Autorizacao | null): boolean {
+  return ehCliente(autorizacao) || ehColaboradorCrc(autorizacao);
+}
+
+/**
+ * A clínica ativa de quem opera dentro de uma única clínica — a própria,
+ * para cliente, ou a que o `colaborador_crc` escolheu no seletor do
+ * cabeçalho (já validada contra o vínculo ativo em `carregarAutorizacao`).
+ *
+ * `null` tem dois sentidos diferentes aqui, do mesmo jeito que em
+ * `operacaoDoUsuario`: "não se aplica" (Herval, ou quem não tem autorização)
+ * e "se aplica, mas não há nenhuma clínica escolhida ainda" (colaborador_crc
+ * sem seleção, ou sem nenhum vínculo ativo) — quem chamar precisa tratar os
+ * dois como "sem filtro para aplicar agora", nunca como "mostra tudo".
+ */
+export function operacaoAtivaDoUsuario(
+  autorizacao: Autorizacao | null,
+): number | null {
+  if (!autorizacao || !ehOperacaoUnica(autorizacao)) return null;
+  return autorizacao.operacaoId;
+}
+
+/**
  * Se um colaborador (`cliente_operacional`) pode abrir uma das quatro telas
  * opcionais — Leads, Conversas, Relatórios ou Agenda.
  *
