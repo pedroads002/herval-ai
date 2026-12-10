@@ -2,7 +2,12 @@ import Cabecalho from "@/components/Cabecalho";
 import AvisoDeCorte from "@/components/AvisoDeCorte";
 import PainelAgenda from "@/components/PainelAgenda";
 import { carregarAgenda } from "@/lib/dados/agenda";
-import { carregarAutorizacao, exigirTela, TELAS_CONTROLAVEIS } from "@/lib/autorizacao";
+import {
+  carregarAutorizacao,
+  exigirTela,
+  operacaoAtivaDoUsuario,
+  TELAS_CONTROLAVEIS,
+} from "@/lib/autorizacao";
 
 /**
  * A Agenda.
@@ -13,18 +18,22 @@ import { carregarAutorizacao, exigirTela, TELAS_CONTROLAVEIS } from "@/lib/autor
  *
  * `exigirTela` é nova aqui, pelo mesmo motivo do Atendimento: esta tela não
  * tinha nenhum motivo próprio para carregar `autorizacao` até um colaborador
- * ganhar a possibilidade de não ter Agenda liberada. Vai no mesmo
- * `Promise.all` da leitura da agenda.
+ * ganhar a possibilidade de não ter Agenda liberada.
+ *
+ * `autorizacao` sai primeiro, e não mais junto num `Promise.all`: `carregarAgenda`
+ * precisa saber qual clínica o `colaborador_crc` escolheu antes de ler, para não
+ * misturar a agenda de duas clínicas vinculadas na mesma grade. Para quem não é
+ * CRC, isso não muda nada, só adia um pouco a segunda leitura.
  *
  * Sem `export const dynamic`, pelo mesmo motivo de Clientes e Procedimentos: a
  * leitura passa pelo cliente do Supabase, que lê os cookies da sessão, e isso já
  * torna a página dinâmica.
  */
 export default async function PaginaAgenda() {
-  const [{ aviso, ...dados }, autorizacao] = await Promise.all([
-    carregarAgenda(),
-    carregarAutorizacao(),
-  ]);
+  const autorizacao = await carregarAutorizacao();
+  const { aviso, ...dados } = await carregarAgenda(
+    operacaoAtivaDoUsuario(autorizacao),
+  );
 
   await exigirTela(TELAS_CONTROLAVEIS.AGENDA, autorizacao);
 
