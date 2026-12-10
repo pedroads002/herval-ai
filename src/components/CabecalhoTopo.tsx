@@ -1,10 +1,19 @@
 import LogoHerval from "@/components/LogoHerval";
 import MenuUsuario from "@/components/MenuUsuario";
+import SeletorDeClinicaDoColaborador from "@/components/SeletorDeClinicaDoColaborador";
 import { carregarPerfil } from "@/lib/perfil";
 
 export default async function CabecalhoTopo({
   comMenu = false,
-}: Readonly<{ comMenu?: boolean }>) {
+  seletorDeClinicaDoColaborador,
+}: Readonly<{
+  comMenu?: boolean;
+  /** Só passado pelo layout quando quem está logado é `colaborador_crc`. */
+  seletorDeClinicaDoColaborador?: {
+    clinicas: { id: number; nome: string }[];
+    selecionadaId: number | null;
+  };
+}>) {
   const perfil = await carregarPerfil();
 
   return (
@@ -29,6 +38,13 @@ export default async function CabecalhoTopo({
             Painel operacional
           </span>
         </div>
+
+        {seletorDeClinicaDoColaborador && (
+          <SeletorDeClinicaDoColaborador
+            clinicas={seletorDeClinicaDoColaborador.clinicas}
+            selecionadaId={seletorDeClinicaDoColaborador.selecionadaId}
+          />
+        )}
 
         {perfil && (
           <MenuUsuario

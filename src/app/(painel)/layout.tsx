@@ -5,7 +5,12 @@ import CabecalhoTopo from "@/components/CabecalhoTopo";
 import ProvedorLeads from "@/components/ProvedorLeads";
 import { carregarPerfil } from "@/lib/perfil";
 import { carregarFilaDeTarefas } from "@/lib/dados/tarefas";
-import { carregarAutorizacao, ehCliente, PAPEIS } from "@/lib/autorizacao";
+import {
+  carregarAutorizacao,
+  ehCliente,
+  ehColaboradorCrc,
+  PAPEIS,
+} from "@/lib/autorizacao";
 
 /**
  * Moldura das telas internas: cabeçalho fixo e menu lateral. A tela de login
@@ -36,6 +41,15 @@ import { carregarAutorizacao, ehCliente, PAPEIS } from "@/lib/autorizacao";
  * `exigirHervalAdmin` (telas da Herval), `exigirClienteAdmin` (Equipe) e
  * `exigirTela` (as quatro telas opcionais), dentro de cada página, porque
  * esconder o link não impede digitar o endereço.
+ *
+ * **`colaborador_crc` (CRC interno da Herval) reaproveita o `MenuLateralCliente`**,
+ * sem restrição de tela por ora (`telasPermitidas: null`) e sem Equipe —
+ * a matriz de permissões por tela ainda não foi ligada a este papel, só o
+ * menu que impede cair no painel inteiro da Herval. Ganha também, no
+ * cabeçalho, o seletor das clínicas vinculadas (`SeletorDeClinicaDoColaborador`),
+ * que grava a escolha num cookie validado de novo no servidor a cada leitura
+ * (`carregarAutorizacao`). **Nenhuma tela de dado (Visão Geral, Atendimento
+ * etc.) usa essa escolha ainda** — é a próxima etapa, feita uma tela por vez.
  *
  * Sem sessão nenhuma, a pessoa nem chega a ver o painel: cai no login. Com
  * sessão mas sem autorização ativa (conta órfã — por exemplo, alguém
@@ -82,10 +96,21 @@ export default async function LayoutPainel({
   }
 
   const cliente = ehCliente(autorizacao);
+  const colaboradorCrc = ehColaboradorCrc(autorizacao);
 
   return (
     <>
-      <CabecalhoTopo comMenu />
+      <CabecalhoTopo
+        comMenu
+        seletorDeClinicaDoColaborador={
+          colaboradorCrc
+            ? {
+                clinicas: autorizacao.clinicasVinculadas ?? [],
+                selecionadaId: autorizacao.operacaoId,
+              }
+            : undefined
+        }
+      />
       {cliente ? (
         <MenuLateralCliente
           mostrarEquipe={autorizacao.papel === PAPEIS.CLIENTE_ADMIN}
@@ -99,6 +124,8 @@ export default async function LayoutPainel({
               : null
           }
         />
+      ) : colaboradorCrc ? (
+        <MenuLateralCliente mostrarEquipe={false} telasPermitidas={null} />
       ) : (
         <MenuLateral />
       )}
