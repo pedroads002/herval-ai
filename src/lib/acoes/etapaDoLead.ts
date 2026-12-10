@@ -19,6 +19,8 @@
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { supabaseConfigurado } from "@/lib/supabase/config";
 import { carregarPerfil } from "@/lib/perfil";
+import { registrarAtividadeDoColaborador } from "@/lib/acoes/auditoriaColaborador";
+import type { Autorizacao } from "@/lib/autorizacao";
 import {
   ETAPA_COMPARECEU,
   ETAPA_GANHA,
@@ -75,16 +77,24 @@ export async function exigirSessao(): Promise<{ erro: string } | Sessao> {
  * O motivo da perda entra e sai junto com a etapa: só "Venda Perdida" guarda
  * motivo, e sair dela limpa o campo. Sem essa limpeza o lead que voltou a ser
  * atendido continuaria carregando o selo preto de perdido pelo funil inteiro.
+ *
+ * `autorizacaoDoAtor` é opcional e serve só para a auditoria: quando quem
+ * chama é um `colaborador_crc` (Funil ou Agenda), a mudança de etapa também
+ * vira linha em `colaborador_atividades` — ver `auditoriaColaborador.ts`.
+ * Para os outros papéis, ou quando quem chama não passa este argumento, nada
+ * é gravado lá; `lead_etapa_eventos`, que já assina todo mundo, continua
+ * sendo o histórico de verdade.
  */
 export async function moverEtapaDoLead(
   sessao: Sessao,
   leadId: number,
   destino: EtapaFunil,
   motivoPerda: MotivoPerda | null = null,
+  autorizacaoDoAtor?: Autorizacao | null,
 ): Promise<string | null> {
   const { data: lead, error: erroDaLeitura } = await sessao.supabase
     .from("leads")
-    .select("etapa, motivo_perda")
+    .select("etapa, motivo_perda, clinica_id")
     .eq("id", leadId)
     .maybeSingle();
 
@@ -130,6 +140,15 @@ export async function moverEtapaDoLead(
     return `O lead foi para "${destino}", mas a mudança não entrou no histórico.`;
   }
 
+  await registrarAtividadeDoColaborador({
+    autorizacao: autorizacaoDoAtor,
+    clinicaId: lead.clinica_id,
+    tipoAcao: "etapa_alterada",
+    tabelaAfetada: "leads",
+    registroId: String(leadId),
+    detalhe: { de: lead.etapa, para: destino, motivoPerda: motivoNovo },
+  });
+
   return null;
 }
 
@@ -163,6 +182,7 @@ export async function moverEtapaPelaAgenda(
   sessao: Sessao,
   leadId: number,
   destino: EtapaFunil,
+  autorizacaoDoAtor?: Autorizacao | null,
 ): Promise<string | null> {
   const { data: lead, error: erroDaLeitura } = await sessao.supabase
     .from("leads")
@@ -174,12 +194,12 @@ export async function moverEtapaPelaAgenda(
   // `moverEtapaDoLead` tentar de novo e devolver o aviso certo — evita
   // duplicar a mesma mensagem de erro em dois lugares.
   if (erroDaLeitura || !lead) {
-    return moverEtapaDoLead(sessao, leadId, destino);
+    return moverEtapaDoLead(sessao, leadId, destino, null, autorizacaoDoAtor);
   }
 
   if (ETAPAS_SEM_VOLTA_AUTOMATICA.includes(lead.etapa as EtapaFunil)) {
     return null;
   }
 
-  return moverEtapaDoLead(sessao, leadId, destino);
+  return moverEtapaDoLead(sessao, leadId, destino, null, autorizacaoDoAtor);
 }

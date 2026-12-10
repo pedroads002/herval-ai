@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { carregarPerfil } from "@/lib/perfil";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { supabaseConfigurado } from "@/lib/supabase/config";
+import { carregarAutorizacao, ehColaboradorCrc } from "@/lib/autorizacao";
+import { registrarAtividadeDoColaborador } from "@/lib/acoes/auditoriaColaborador";
 
 /**
  * Grava uma nota interna do CRC sobre o lead.
@@ -91,6 +93,26 @@ export async function POST(request: Request) {
         ? "Este lead não está no banco, então não há onde guardar a nota."
         : `Não deu para salvar a nota: ${error.message}`;
     return recusar(motivo, 422);
+  }
+
+  // Só para a auditoria do colaborador_crc — ver `auditoriaColaborador.ts`.
+  // A busca extra (clínica do lead) só roda para este papel.
+  const autorizacao = await carregarAutorizacao();
+  if (ehColaboradorCrc(autorizacao)) {
+    const { data: lead } = await supabase
+      .from("leads")
+      .select("clinica_id")
+      .eq("id", leadId)
+      .maybeSingle();
+
+    await registrarAtividadeDoColaborador({
+      autorizacao,
+      clinicaId: lead?.clinica_id ?? null,
+      tipoAcao: "nota_criada",
+      tabelaAfetada: "notas",
+      registroId: String(gravada.id),
+      detalhe: { leadId },
+    });
   }
 
   return NextResponse.json({

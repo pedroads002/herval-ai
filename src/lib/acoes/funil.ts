@@ -17,6 +17,7 @@
 import { revalidatePath } from "next/cache";
 import { exigirSessao, moverEtapaDoLead } from "@/lib/acoes/etapaDoLead";
 import { conferirMovimento } from "@/lib/dados/linhaDoFunil";
+import { carregarAutorizacao } from "@/lib/autorizacao";
 import type { ResultadoDoCadastro } from "@/lib/acoes/resultadoDoCadastro";
 
 function recusar(mensagem: string): ResultadoDoCadastro {
@@ -34,11 +35,16 @@ export async function moverLeadDeEtapa(
   const movimento = conferirMovimento(leadId, destino, motivoPerda);
   if ("erro" in movimento) return recusar(movimento.erro);
 
+  // Só para a auditoria do colaborador_crc (ver `auditoriaColaborador.ts`) —
+  // `moverEtapaDoLead` não grava nada aqui para os outros papéis.
+  const autorizacao = await carregarAutorizacao();
+
   const aviso = await moverEtapaDoLead(
     sessao,
     leadId,
     movimento.etapa,
     movimento.motivo,
+    autorizacao,
   );
 
   revalidatePath("/funil");
