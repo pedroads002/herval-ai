@@ -14,6 +14,7 @@ import {
   ListChecks,
   Settings,
   Gauge,
+  Smartphone,
 } from "lucide-react";
 import LogoHerval from "@/components/LogoHerval";
 import MenuGaveta from "@/components/MenuGaveta";
@@ -114,6 +115,16 @@ const itensFixos = [
     href: "/templates-whatsapp",
     rotulo: "Templates de WhatsApp",
     Icone: FileText,
+    tela: null,
+  },
+  {
+    // Conexão self-service via QR Code (Evolution API). Sempre visível, como
+    // Visão Geral: não é uma das quatro telas controláveis por Equipe, porque
+    // o dono decidiu que cliente_admin E cliente_operacional administram a
+    // própria conexão sem depender de ninguém liberar isso por colaborador.
+    href: "/whatsapp",
+    rotulo: "WhatsApp",
+    Icone: Smartphone,
     tela: null,
   },
 ];
