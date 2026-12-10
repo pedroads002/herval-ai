@@ -58,6 +58,10 @@ import {
  * já traz `clinicaId` por tarefa) — sem mudar a consulta nem a leitura
  * compartilhada com Herval/cliente.
  *
+ * "Configurações da clínica" e "Métricas" (incremento 8) são exclusivas do
+ * CRC: nenhum cliente as vê, mesmo com `telasPermitidas: null`, porque não
+ * entram em `itensFixos` — são itens à parte, do mesmo jeito que Equipe.
+ *
  * Sem sessão nenhuma, a pessoa nem chega a ver o painel: cai no login. Com
  * sessão mas sem autorização ativa (conta órfã — por exemplo, alguém
  * desativado depois de já ter entrado uma vez) também não vê o painel, só o
@@ -147,7 +151,14 @@ export default async function LayoutPainel({
       ) : colaboradorCrc ? (
         // mostrarEquipe: true — o CRC vê Equipe em modo só leitura (a
         // página decide isso, não o menu). Ver `equipe/page.tsx`.
-        <MenuLateralCliente mostrarEquipe telasPermitidas={null} />
+        // mostrarConfiguracoesClinica/mostrarMetricas: exclusivos deste
+        // papel (incremento 8) — nenhum cliente vê estes dois itens.
+        <MenuLateralCliente
+          mostrarEquipe
+          mostrarConfiguracoesClinica
+          mostrarMetricas
+          telasPermitidas={null}
+        />
       ) : (
         <MenuLateral />
       )}

@@ -286,3 +286,90 @@ alter policy "le_a_propria_operacao" on public.clinicas
 -- no teste manteve `operacao_do_usuario() = 18` intacto. `get_advisors`
 -- (security) sem erro novo.
 -- ============================================================
+
+-- ============================================================
+-- Migration 3 — colaboradores_crc_leitura_agenda (incremento 6)
+-- ============================================================
+-- Aplicada via apply_migration; registrada aqui só agora, espelhando
+-- exatamente o que está em produção (conferido por introspecção do banco).
+
+create or replace function public.unidade_vinculada_ao_colaborador(p_unidade_id integer)
+returns boolean
+language sql
+stable
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.unidades u
+    where u.id = p_unidade_id
+      and public.clinica_vinculada_ao_colaborador(u.clinica_id)
+  );
+$$;
+
+revoke all on function public.unidade_vinculada_ao_colaborador(integer) from public;
+grant execute on function public.unidade_vinculada_ao_colaborador(integer) to authenticated;
+
+create or replace function public.profissional_vinculado_ao_colaborador(p_profissional_id integer)
+returns boolean
+language sql
+stable
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.profissional_unidades pu
+    join public.unidades u on u.id = pu.unidade_id
+    where pu.profissional_id = p_profissional_id
+      and public.clinica_vinculada_ao_colaborador(u.clinica_id)
+  );
+$$;
+
+revoke all on function public.profissional_vinculado_ao_colaborador(integer) from public;
+grant execute on function public.profissional_vinculado_ao_colaborador(integer) to authenticated;
+
+alter policy "le_a_propria_operacao" on public.unidades
+  using (
+    public.eh_herval_admin()
+    or clinica_id = public.operacao_do_usuario()
+    or public.clinica_vinculada_ao_colaborador(clinica_id)
+  );
+
+alter policy "le_a_propria_operacao" on public.agenda_ocupados
+  using (
+    public.eh_herval_admin()
+    or clinica_id = public.operacao_do_usuario()
+    or public.clinica_vinculada_ao_colaborador(clinica_id)
+  );
+
+alter policy "le_a_propria_operacao" on public.profissional_unidades
+  using (
+    public.eh_herval_admin()
+    or public.unidade_na_operacao(unidade_id)
+    or public.unidade_vinculada_ao_colaborador(unidade_id)
+  );
+
+alter policy "le_a_propria_operacao" on public.profissionais
+  using (
+    public.eh_herval_admin()
+    or public.profissional_na_operacao(id)
+    or public.profissional_vinculado_ao_colaborador(id)
+  );
+
+alter policy "le_a_propria_operacao" on public.profissional_especialidades
+  using (
+    public.eh_herval_admin()
+    or public.profissional_na_operacao(profissional_id)
+    or public.profissional_vinculado_ao_colaborador(profissional_id)
+  );
+
+-- ============================================================
+-- Migration 4 — colaboradores_crc_leitura_propria_atividade (incremento 8)
+-- ============================================================
+-- Tela de Métricas do CRC: lê o próprio histórico em colaborador_atividades
+-- (gravado desde o incremento 7). Só existia policy de SELECT para
+-- herval_admin — esta é aditiva, libera só as PRÓPRIAS linhas.
+
+create policy "Colaborador le a propria atividade"
+  on public.colaborador_atividades
+  for select
+  using (usuario_id = auth.uid());

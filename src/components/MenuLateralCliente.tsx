@@ -12,6 +12,8 @@ import {
   FileText,
   UserRound,
   ListChecks,
+  Settings,
+  Gauge,
 } from "lucide-react";
 import LogoHerval from "@/components/LogoHerval";
 import MenuGaveta from "@/components/MenuGaveta";
@@ -122,11 +124,31 @@ const itemDeEquipe = {
   Icone: Users,
 };
 
+// Exclusivos do colaborador_crc — nenhum cliente (admin ou operacional) vê
+// estes dois, por isso não entram em `itensFixos` nem em `telasPermitidas`.
+const itemDeConfiguracoesClinica = {
+  href: "/configuracoes-clinica",
+  rotulo: "Configurações da clínica",
+  Icone: Settings,
+};
+
+const itemDeMetricas = {
+  href: "/metricas",
+  rotulo: "Métricas",
+  Icone: Gauge,
+};
+
 export default function MenuLateralCliente({
   mostrarEquipe = false,
+  mostrarConfiguracoesClinica = false,
+  mostrarMetricas = false,
   telasPermitidas = null,
 }: {
   mostrarEquipe?: boolean;
+  /** Só `true` para `colaborador_crc` — ver o comentário em `layout.tsx`. */
+  mostrarConfiguracoesClinica?: boolean;
+  /** Só `true` para `colaborador_crc` — ver o comentário em `layout.tsx`. */
+  mostrarMetricas?: boolean;
   /**
    * `null` é "sem restrição" — mostra as quatro telas opcionais. Um vetor
    * (mesmo vazio) só chega aqui para `cliente_operacional`; o restante dos
@@ -143,9 +165,12 @@ export default function MenuLateralCliente({
       telasPermitidas.includes(item.tela),
   );
 
-  const itens = mostrarEquipe
-    ? [...itensLiberados, itemDeEquipe]
-    : itensLiberados;
+  const itens = [
+    ...itensLiberados,
+    ...(mostrarEquipe ? [itemDeEquipe] : []),
+    ...(mostrarConfiguracoesClinica ? [itemDeConfiguracoesClinica] : []),
+    ...(mostrarMetricas ? [itemDeMetricas] : []),
+  ];
 
   return (
     <MenuGaveta>
