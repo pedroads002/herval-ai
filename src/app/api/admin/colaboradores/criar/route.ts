@@ -1,5 +1,6 @@
 import { carregarAutorizacao, ehHervalAdmin, PAPEIS } from "@/lib/autorizacao";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
+import { origemDaRequisicao } from "@/lib/convites";
 
 /**
  * Cria um `colaborador_crc` — CRC interno da Herval Marketing, nunca
@@ -11,6 +12,14 @@ import { criarClienteAdmin } from "@/lib/supabase/admin";
  * Só a Herval cria. Mesmo padrão de `provisionar-cliente`: convite por
  * e-mail via Supabase Auth (`service_role`), e se a linha de `autorizacoes`
  * falhar, o usuário recém-criado é desfeito — nunca sobra conta sem papel.
+ *
+ * `redirectTo: .../aceitar-convite` (com o domínio certo via
+ * `origemDaRequisicao`, mesma função que já corrige o link de convite de
+ * cliente): sem essa opção, o Supabase manda para a Site URL configurada no
+ * projeto, que pode nem ser este domínio. `/aceitar-convite` é quem lê a
+ * sessão do fragmento da URL e manda para `/redefinir-senha` definir a
+ * primeira senha — ver o comentário lá para o porquê de ser fragmento e
+ * não `token_hash` na query.
  */
 
 type Corpo = {
@@ -48,7 +57,9 @@ export async function POST(request: Request) {
   }
 
   const { data: convite, error: erroDoConvite } =
-    await clienteAdmin.auth.admin.inviteUserByEmail(email);
+    await clienteAdmin.auth.admin.inviteUserByEmail(email, {
+      redirectTo: `${origemDaRequisicao(request)}/aceitar-convite`,
+    });
 
   if (erroDoConvite || !convite?.user) {
     return recusar(

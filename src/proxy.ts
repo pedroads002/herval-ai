@@ -36,6 +36,11 @@ const PRIMEIRA_TELA = "/visao-geral";
  * formulário se essa troca tiver criado sessão de verdade — quem abrir o
  * endereço na mão vê o aviso de link inválido e nada mais.
  *
+ * `/aceitar-convite` é a mesma história, para o convite de `colaborador_crc`
+ * (`auth.admin.inviteUserByEmail`, não o sistema de `/convite/[token]`): quem
+ * clica ainda não tem sessão — é a própria tela que cria a primeira, lendo o
+ * fragmento da URL no navegador (nunca chega aqui no servidor/proxy).
+ *
  * Esta lista é a exceção, não a regra — qualquer outra tela nova continua
  * nascendo protegida sozinha. Só entra aqui o que for público de propósito, e
  * nada que leia ou grave dado de paciente, lead ou cliente.
@@ -47,6 +52,7 @@ const TELAS_PUBLICAS: readonly string[] = [
   "/esqueci-senha",
   "/api/recuperar-senha",
   "/redefinir-senha",
+  "/aceitar-convite",
 ];
 
 /**
