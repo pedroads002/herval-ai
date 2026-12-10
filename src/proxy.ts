@@ -36,8 +36,10 @@ const PRIMEIRA_TELA = "/visao-geral";
  * formulário se essa troca tiver criado sessão de verdade — quem abrir o
  * endereço na mão vê o aviso de link inválido e nada mais.
  *
- * `/aceitar-convite` é a mesma história, para o convite de `colaborador_crc`
- * (`auth.admin.inviteUserByEmail`, não o sistema de `/convite/[token]`): quem
+ * `/entrar-por-link` é a mesma história, para dois casos: o convite de
+ * `colaborador_crc` (`auth.admin.inviteUserByEmail`, não o sistema de
+ * `/convite/[token]`) e "esqueci minha senha" (`resetPasswordForEmail`) sem
+ * template de e-mail customizável (ver o comentário na própria tela) — quem
  * clica ainda não tem sessão — é a própria tela que cria a primeira, lendo o
  * fragmento da URL no navegador (nunca chega aqui no servidor/proxy).
  *
@@ -52,7 +54,7 @@ const TELAS_PUBLICAS: readonly string[] = [
   "/esqueci-senha",
   "/api/recuperar-senha",
   "/redefinir-senha",
-  "/aceitar-convite",
+  "/entrar-por-link",
 ];
 
 /**

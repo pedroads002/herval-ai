@@ -8,32 +8,40 @@ import Rodape from "@/components/Rodape";
 import { criarClienteNavegador } from "@/lib/supabase/navegador";
 
 /**
- * Onde o link do convite de `colaborador_crc` cai (`auth.admin.inviteUserByEmail`,
- * em `/api/admin/colaboradores/criar`, com `redirectTo` apontando para cá).
+ * Onde cai qualquer link de e-mail do Supabase Auth que precisa criar sessão
+ * sem senha: o convite de `colaborador_crc` (`auth.admin.inviteUserByEmail`,
+ * em `/api/admin/colaboradores/criar`) e "esqueci minha senha"
+ * (`resetPasswordForEmail`, em `FormularioEsqueciSenha.tsx`) — os dois com
+ * `redirectTo` apontando para cá.
  *
- * Sem SMTP próprio configurado no Supabase, o modelo de e-mail "Invite user"
- * não pode ser customizado (nem o botão "Source" do editor funciona) — então
- * o link usa sempre `{{ .ConfirmationURL }}` padrão, que passa pelo servidor
- * de Auth do próprio Supabase e só depois redireciona para cá com a sessão
- * no FRAGMENTO da URL (depois do `#`): `#access_token=...&refresh_token=...
- * &type=invite`. Fragmento nunca chega ao servidor (mesma regra do navegador
- * já documentada em `app/confirmar-email/page.tsx`) — por isso esta tela
- * precisa ser cliente, e não uma Server Component ou Route Handler.
+ * Sem SMTP próprio configurado no Supabase, NENHUM modelo de e-mail pode ser
+ * customizado (nem "Invite user" nem "Reset Password" — o editor trava igual
+ * nos dois, botão "Source" incluso). Então o link usa sempre
+ * `{{ .ConfirmationURL }}` padrão, que passa pelo servidor de Auth do próprio
+ * Supabase e só depois redireciona para cá com a sessão no FRAGMENTO da URL
+ * (depois do `#`): `#access_token=...&refresh_token=...&type=invite` ou
+ * `&type=recovery`. Fragmento nunca chega ao servidor (mesma regra do
+ * navegador já documentada em `app/confirmar-email/page.tsx`) — por isso
+ * esta tela precisa ser cliente, e não uma Server Component ou Route
+ * Handler; e por isso `/api/recuperar-senha` (que lê `token_hash` da QUERY,
+ * não do fragmento) nunca vai receber nada enquanto o template não puder ser
+ * customizado — fica como reforço, sem custo, caso isso mude no futuro.
  *
  * Diferente do autocadastro de cliente (`/convite/[token]`, sistema próprio
  * com token e código de acesso) e da confirmação de e-mail
  * (`/confirmar-email`, que só confirma e manda pro login, porque a senha já
- * existe desde o `signUp`): aqui a pessoa ainda não tem senha nenhuma — o
- * convite é a ÚNICA forma de criar a primeira sessão. Por isso grava a
- * sessão de verdade (`setSession`) e manda para `/redefinir-senha`, que já
- * existe e só olha se há sessão, não o motivo dela.
+ * existe desde o `signUp`): aqui a pessoa pode não ter senha nenhuma ainda —
+ * o link é a ÚNICA forma de criar a primeira sessão. Por isso grava a sessão
+ * de verdade (`setSession`) e manda para `/redefinir-senha`, que já existe e
+ * só olha se há sessão, não o motivo dela — serve tanto para quem está
+ * entrando pela primeira vez quanto para quem está recuperando a senha.
  */
-export default function PaginaAceitarConvite() {
+export default function PaginaEntrarPorLink() {
   const router = useRouter();
   const [erro, setErro] = useState(false);
 
   useEffect(() => {
-    async function confirmarConvite() {
+    async function confirmarSessao() {
       const parametros = new URLSearchParams(window.location.hash.replace(/^#/, ""));
       const accessToken = parametros.get("access_token");
       const refreshToken = parametros.get("refresh_token");
@@ -56,7 +64,7 @@ export default function PaginaAceitarConvite() {
       router.replace("/redefinir-senha");
     }
 
-    void confirmarConvite();
+    void confirmarSessao();
   }, [router]);
 
   return (
@@ -66,11 +74,11 @@ export default function PaginaAceitarConvite() {
           <LogoHerval className="h-24 w-24 rounded-card p-2.5" />
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-herval-preto">
-              {erro ? "Link não vale mais" : "Confirmando convite..."}
+              {erro ? "Link não vale mais" : "Confirmando..."}
             </h1>
             <p className="mt-1 text-sm font-medium text-black/55">
               {erro
-                ? "Peça um novo convite para quem cuida da sua conta na Herval."
+                ? "Peça um novo link (convite ou recuperação de senha) para quem cuida da sua conta na Herval."
                 : "Só um instante."}
             </p>
           </div>

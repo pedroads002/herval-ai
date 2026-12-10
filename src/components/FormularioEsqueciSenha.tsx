@@ -17,7 +17,13 @@ export default function FormularioEsqueciSenha() {
     setEnviando(true);
 
     const supabase = criarClienteNavegador();
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      // Sem isso o Supabase manda para a Site URL configurada no projeto, que
+      // pode não ser este domínio (produção, preview, etc.) — mesmo motivo
+      // documentado em `app/entrar-por-link/page.tsx`, que lê a sessão do
+      // fragmento da URL e manda para `/redefinir-senha`.
+      redirectTo: `${window.location.origin}/entrar-por-link`,
+    });
 
     setEnviando(false);
 
