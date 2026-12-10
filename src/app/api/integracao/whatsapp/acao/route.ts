@@ -20,12 +20,21 @@ import {
  * `colaborador_crc` (que atende várias clínicas em nome da Herval) ganha o
  * mesmo botão para a clínica que estiver vendo no momento — é a mesma regra
  * que já vale para o resto das telas do cliente que este papel reaproveita.
+ *
+ * O webhook deste workflow no n8n usa a MESMA credencial Header Auth do
+ * envio manual do CRC ("Header Auth Painel Helô") — por isso o token e o
+ * cabeçalho caem no `N8N_ENVIO_TOKEN`/`N8N_ENVIO_HEADER` já configurados,
+ * em vez de pedir um segredo novo. `N8N_INTEGRACAO_WHATSAPP_TOKEN`/`_HEADER`
+ * existem só para o dia em que esta credencial for separada da do envio.
  */
 
 const URL_DO_N8N = process.env.N8N_INTEGRACAO_WHATSAPP_URL ?? "";
-const TOKEN_DO_N8N = process.env.N8N_INTEGRACAO_WHATSAPP_TOKEN ?? "";
+const TOKEN_DO_N8N =
+  process.env.N8N_INTEGRACAO_WHATSAPP_TOKEN ?? process.env.N8N_ENVIO_TOKEN ?? "";
 const CABECALHO_DO_TOKEN =
-  process.env.N8N_INTEGRACAO_WHATSAPP_HEADER ?? "x-helo-token";
+  process.env.N8N_INTEGRACAO_WHATSAPP_HEADER ??
+  process.env.N8N_ENVIO_HEADER ??
+  "x-helo-token";
 
 /** A Evolution pode demorar para responder (criar instância, gerar QR). */
 const LIMITE_DE_ESPERA = 25_000;
