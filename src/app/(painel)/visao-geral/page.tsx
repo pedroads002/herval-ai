@@ -6,8 +6,8 @@ import { carregarVisaoGeral } from "@/lib/dados/visaoGeral";
 import { resolverPeriodo } from "@/lib/visaoGeral/periodo";
 import {
   carregarAutorizacao,
-  ehCliente,
-  operacaoDoUsuario,
+  ehOperacaoUnica,
+  operacaoAtivaDoUsuario,
 } from "@/lib/autorizacao";
 
 /**
@@ -44,11 +44,11 @@ export default async function PaginaVisaoGeral({
   );
 
   const autorizacao = await carregarAutorizacao();
-  const clienteLogado = ehCliente(autorizacao);
+  const clienteLogado = ehOperacaoUnica(autorizacao);
 
   const clinicaEscolhida = Number(parametros.clinica);
   const clinicaId = clienteLogado
-    ? operacaoDoUsuario(autorizacao)
+    ? operacaoAtivaDoUsuario(autorizacao)
     : Number.isInteger(clinicaEscolhida) && clinicaEscolhida > 0
       ? clinicaEscolhida
       : null;

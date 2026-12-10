@@ -5,7 +5,13 @@ import CabecalhoTopo from "@/components/CabecalhoTopo";
 import ProvedorLeads from "@/components/ProvedorLeads";
 import { carregarPerfil } from "@/lib/perfil";
 import { carregarFilaDeTarefas } from "@/lib/dados/tarefas";
-import { carregarAutorizacao, ehCliente, PAPEIS } from "@/lib/autorizacao";
+import {
+  carregarAutorizacao,
+  ehCliente,
+  ehColaboradorCrc,
+  operacaoAtivaDoUsuario,
+  PAPEIS,
+} from "@/lib/autorizacao";
 
 /**
  * Moldura das telas internas: cabeçalho fixo e menu lateral. A tela de login
@@ -36,6 +42,25 @@ import { carregarAutorizacao, ehCliente, PAPEIS } from "@/lib/autorizacao";
  * `exigirHervalAdmin` (telas da Herval), `exigirClienteAdmin` (Equipe) e
  * `exigirTela` (as quatro telas opcionais), dentro de cada página, porque
  * esconder o link não impede digitar o endereço.
+ *
+ * **`colaborador_crc` (CRC interno da Herval) reaproveita o `MenuLateralCliente`**,
+ * sem restrição de tela por tipo (`telasPermitidas: null`; a matriz de
+ * permissões deste papel é fixa, não configurável por colaborador como
+ * `telas_permitidas` é para `cliente_operacional`), com Equipe incluída
+ * (`mostrarEquipe`) — mas em modo só leitura, decidido pela própria página
+ * (ver `equipe/page.tsx`), nunca pelo menu. Ganha também, no cabeçalho, o
+ * seletor das clínicas vinculadas (`SeletorDeClinicaDoColaborador`), que
+ * grava a escolha num cookie validado de novo no servidor a cada leitura
+ * (`carregarAutorizacao`). Visão Geral, Atendimento, Funil, Relatórios,
+ * Pacientes e Agenda já filtram pela clínica escolhida (`operacaoAtivaDoUsuario`).
+ * A Fila de Tarefas também: como ela é lida uma vez só, aqui, para todo
+ * papel, o recorte por clínica do CRC é feito depois da leitura (`fila.tarefas`
+ * já traz `clinicaId` por tarefa) — sem mudar a consulta nem a leitura
+ * compartilhada com Herval/cliente.
+ *
+ * "Configurações da clínica" e "Métricas" (incremento 8) são exclusivas do
+ * CRC: nenhum cliente as vê, mesmo com `telasPermitidas: null`, porque não
+ * entram em `itensFixos` — são itens à parte, do mesmo jeito que Equipe.
  *
  * Sem sessão nenhuma, a pessoa nem chega a ver o painel: cai no login. Com
  * sessão mas sem autorização ativa (conta órfã — por exemplo, alguém
@@ -82,10 +107,34 @@ export default async function LayoutPainel({
   }
 
   const cliente = ehCliente(autorizacao);
+  const colaboradorCrc = ehColaboradorCrc(autorizacao);
+
+  // A fila já vem com tudo que a RLS libera para o usuário — para o CRC
+  // vinculado a mais de uma clínica, isso é a fila das duas juntas. O recorte
+  // para a clínica escolhida é feito aqui, sobre o resultado já lido, porque
+  // `fila` é compartilhada por todo papel e `carregarFilaDeTarefas` não tem
+  // (e não precisa ganhar) filtro próprio.
+  const clinicaDoColaborador = colaboradorCrc
+    ? operacaoAtivaDoUsuario(autorizacao)
+    : null;
+  const tarefasDaClinica =
+    clinicaDoColaborador === null
+      ? fila.tarefas
+      : fila.tarefas.filter((t) => t.clinicaId === clinicaDoColaborador);
 
   return (
     <>
-      <CabecalhoTopo comMenu />
+      <CabecalhoTopo
+        comMenu
+        seletorDeClinicaDoColaborador={
+          colaboradorCrc
+            ? {
+                clinicas: autorizacao.clinicasVinculadas ?? [],
+                selecionadaId: autorizacao.operacaoId,
+              }
+            : undefined
+        }
+      />
       {cliente ? (
         <MenuLateralCliente
           mostrarEquipe={autorizacao.papel === PAPEIS.CLIENTE_ADMIN}
@@ -98,6 +147,17 @@ export default async function LayoutPainel({
               ? autorizacao.telasPermitidas
               : null
           }
+        />
+      ) : colaboradorCrc ? (
+        // mostrarEquipe: true — o CRC vê Equipe em modo só leitura (a
+        // página decide isso, não o menu). Ver `equipe/page.tsx`.
+        // mostrarConfiguracoesClinica/mostrarMetricas: exclusivos deste
+        // papel (incremento 8) — nenhum cliente vê estes dois itens.
+        <MenuLateralCliente
+          mostrarEquipe
+          mostrarConfiguracoesClinica
+          mostrarMetricas
+          telasPermitidas={null}
         />
       ) : (
         <MenuLateral />
@@ -115,7 +175,7 @@ export default async function LayoutPainel({
       <main className="mt-16 h-[calc(100dvh-4rem)] overflow-y-auto p-3 md:ml-64">
         <ProvedorLeads
           usuario={perfil?.nomeCompleto}
-          tarefasDoBanco={fila.tarefas}
+          tarefasDoBanco={tarefasDaClinica}
           leadsParaTarefa={fila.leads}
           avisoDaFila={fila.falha ?? fila.aviso}
         >

@@ -1,7 +1,7 @@
 import Cabecalho from "@/components/Cabecalho";
 import PainelPacientes from "@/components/PainelPacientes";
 import { carregarPacientes, lerFiltros } from "@/lib/dados/pacientes";
-import { ehCliente, exigirTela, TELAS_CONTROLAVEIS } from "@/lib/autorizacao";
+import { ehOperacaoUnica, exigirTela, TELAS_CONTROLAVEIS } from "@/lib/autorizacao";
 
 /**
  * Pacientes: a base de leads da clínica em lista, em ordem alfabética, 25 por
@@ -29,7 +29,7 @@ export default async function PaginaPacientes({
       <Cabecalho
         titulo="Pacientes"
         descricao={
-          ehCliente(autorizacao)
+          ehOperacaoUnica(autorizacao)
             ? "Todos os pacientes da clínica, em ordem alfabética. O que você muda aqui vale no Funil, no Atendimento e na Agenda."
             : "Os pacientes de cada cliente, em ordem alfabética. Escolha o cliente para ver só a base dele. O que você muda aqui vale no Funil, no Atendimento e na Agenda."
         }

@@ -21,6 +21,8 @@
 
 import { revalidatePath } from "next/cache";
 import { exigirSessao } from "@/lib/acoes/etapaDoLead";
+import { registrarAtividadeDoColaborador } from "@/lib/acoes/auditoriaColaborador";
+import { carregarAutorizacao, ehColaboradorCrc } from "@/lib/autorizacao";
 import {
   conferirDecisao,
   conferirNovaTarefa,
@@ -56,6 +58,37 @@ export async function decidirTarefa(
 
   if (error) {
     return recusar(`A decisão não foi gravada: ${error.message}`);
+  }
+
+  // Só para a auditoria do colaborador_crc — ver `auditoriaColaborador.ts`.
+  // A busca extra (lead da tarefa, e clínica do lead) só roda para este
+  // papel; os outros não pagam o custo de uma leitura que não vai usar.
+  const autorizacao = await carregarAutorizacao();
+  if (ehColaboradorCrc(autorizacao)) {
+    const { data: tarefa } = await sessao.supabase
+      .from("tarefas")
+      .select("lead_id")
+      .eq("id", tarefaId)
+      .maybeSingle();
+
+    const clinicaId = tarefa
+      ? (
+          await sessao.supabase
+            .from("leads")
+            .select("clinica_id")
+            .eq("id", tarefa.lead_id)
+            .maybeSingle()
+        ).data?.clinica_id ?? null
+      : null;
+
+    await registrarAtividadeDoColaborador({
+      autorizacao,
+      clinicaId,
+      tipoAcao: "tarefa_decidida",
+      tabelaAfetada: "tarefas",
+      registroId: String(tarefaId),
+      detalhe: { status: decisao.status },
+    });
   }
 
   // A Fila de Tarefas vive na própria rota, não mais na raiz do painel.
@@ -125,6 +158,16 @@ export async function criarTarefa(
     .select(CAMPOS_DO_LEAD)
     .eq("id", linha.lead_id)
     .maybeSingle();
+
+  // Só para a auditoria do colaborador_crc — ver `auditoriaColaborador.ts`.
+  await registrarAtividadeDoColaborador({
+    autorizacao: await carregarAutorizacao(),
+    clinicaId: (linhaDoLead as LinhaDeLead | null)?.clinica_id ?? null,
+    tipoAcao: "tarefa_criada",
+    tabelaAfetada: "tarefas",
+    registroId: String(linha.id),
+    detalhe: { leadId: linha.lead_id, atribuidoA: conferida.linha.atribuido_a },
+  });
 
   if (!linhaDoLead) return criada;
 

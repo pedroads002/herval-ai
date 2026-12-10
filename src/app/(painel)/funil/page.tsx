@@ -4,8 +4,9 @@ import PainelFunil from "@/components/PainelFunil";
 import { carregarFunil } from "@/lib/dados/funil";
 import {
   carregarAutorizacao,
-  ehCliente,
+  ehOperacaoUnica,
   exigirTela,
+  operacaoAtivaDoUsuario,
   TELAS_CONTROLAVEIS,
 } from "@/lib/autorizacao";
 
@@ -29,16 +30,17 @@ import {
  * dinâmica.
  */
 export default async function PaginaFunil() {
-  const [{ leads, clientes, falha, aviso }, autorizacao] = await Promise.all([
-    carregarFunil(),
-    carregarAutorizacao(),
-  ]);
+  const autorizacao = await carregarAutorizacao();
+  const { leads, clientes, falha, aviso } = await carregarFunil(
+    operacaoAtivaDoUsuario(autorizacao),
+  );
 
   await exigirTela(TELAS_CONTROLAVEIS.FUNIL, autorizacao);
 
-  // Quem é cliente só tem a própria clínica na lista — o seletor não teria o
-  // que oferecer. Ver `seletorDeCliente` em `PainelFunil`.
-  const clienteLogado = ehCliente(autorizacao);
+  // Quem é cliente (ou colaborador_crc, na clínica escolhida) só tem a
+  // própria clínica na lista — o seletor não teria o que oferecer. Ver
+  // `seletorDeCliente` em `PainelFunil`.
+  const clienteLogado = ehOperacaoUnica(autorizacao);
 
   return (
     <div className="flex h-full flex-col">

@@ -60,7 +60,17 @@ const SEM_DADOS: DadosDoFunil = {
 const CAMPOS_DO_LEAD =
   "id, nome, telefone, etapa, origem, criado_em, motivo_perda, clinica_id";
 
-export async function carregarFunil(): Promise<DadosDoFunil> {
+/**
+ * `clinicaId` filtra `leads` já na consulta, além do RLS — necessário para o
+ * `colaborador_crc` vinculado a mais de uma clínica (RLS por si só deixaria
+ * ver as duas misturadas; aqui ele vê só a que escolheu no seletor). `null`
+ * é "sem filtro além do RLS": comportamento de sempre para a Herval (vê
+ * todas, com o seletor do quadro) e para cliente (RLS já restringe à
+ * própria clínica, então o filtro explícito seria redundante, não incorreto).
+ */
+export async function carregarFunil(
+  clinicaId: number | null = null,
+): Promise<DadosDoFunil> {
   if (!supabaseConfigurado()) {
     return {
       ...SEM_DADOS,
@@ -78,17 +88,19 @@ export async function carregarFunil(): Promise<DadosDoFunil> {
     respostaDasVendas,
     respostaDosEventosDeEtapa,
   ] = await Promise.all([
-      lerEmPaginas<LinhaDeLead>((de, ate) =>
-        supabase
+      lerEmPaginas<LinhaDeLead>((de, ate) => {
+        let consulta = supabase
           .from("leads")
           .select(CAMPOS_DO_LEAD)
           // Clínicas de teste fora, mas o lead sem clínica (órfão) continua: o
           // seletor "sem cliente" existe para ele aparecer.
-          .or(`clinica_id.is.null,clinica_id.not.in.${LISTA_DE_CLIENTES_DE_TESTE}`)
+          .or(`clinica_id.is.null,clinica_id.not.in.${LISTA_DE_CLIENTES_DE_TESTE}`);
+        if (clinicaId !== null) consulta = consulta.eq("clinica_id", clinicaId);
+        return consulta
           .order("criado_em", { ascending: false })
           .order("id", { ascending: false })
-          .range(de, ate),
-      ),
+          .range(de, ate);
+      }),
       // A remarcação não é um contador guardado: sai das consultas do lead
       // (consulta marcada depois de falta ou cancelamento). Contador solto é o
       // que começa a discordar do que de fato aconteceu.

@@ -185,7 +185,21 @@ type LinhaDeOcupado = {
   fim: string;
 };
 
-export async function carregarAgenda(): Promise<DadosDaAgenda> {
+/**
+ * @param clinicaId A clínica escolhida por um `colaborador_crc`, vinda de
+ * `operacaoAtivaDoUsuario`. `null` preserva o comportamento de antes (Herval
+ * vê tudo que a RLS libera; cliente só vê a própria, porque a RLS já filtra
+ * por uma clínica só).
+ *
+ * Para o CRC, vinculado a mais de uma clínica, a RLS sozinha não basta: ela
+ * libera leads/consultas de qualquer clínica vinculada, e sem este filtro as
+ * duas apareceriam misturadas na mesma grade. O cadastro (`carregarProfissionais`)
+ * não tem filtro próprio — é recortado aqui, depois de lido, para a clínica
+ * escolhida.
+ */
+export async function carregarAgenda(
+  clinicaId: number | null = null,
+): Promise<DadosDaAgenda> {
   if (!supabaseConfigurado()) {
     return {
       ...SEM_DADOS,
@@ -213,26 +227,32 @@ export async function carregarAgenda(): Promise<DadosDaAgenda> {
     // Todos os leads, de qualquer etapa. Filtrar por etapa de agenda aqui era o
     // que fechava o círculo: só quem já estava em "Agendamento" podia ser
     // marcado, e só marcando é que alguém chega em "Agendamento".
-    supabase
-      .from("leads")
-      .select(CAMPOS_DO_LEAD)
-      .order("nome", { ascending: true })
-      .limit(TETO_DE_LINHAS),
+    (() => {
+      let consulta = supabase.from("leads").select(CAMPOS_DO_LEAD);
+      if (clinicaId !== null) consulta = consulta.eq("clinica_id", clinicaId);
+      return consulta.order("nome", { ascending: true }).limit(TETO_DE_LINHAS);
+    })(),
     // O espelho da Google Agenda. A RLS devolve só o que o usuário pode ver, do
     // mesmo jeito que em `agendamentos` — e, para quem é da Herval, isso é a
     // agenda de todas as clínicas. Por isso `clinica_id` vem junto: é a tela que
     // tem de mostrar cada agenda apenas no cliente a que ela pertence.
-    supabase
-      .from("agenda_ocupados")
-      .select("id, clinica_id, titulo, inicio, fim")
-      .order("inicio", { ascending: true })
-      .limit(TETO_DE_LINHAS),
+    (() => {
+      let consulta = supabase
+        .from("agenda_ocupados")
+        .select("id, clinica_id, titulo, inicio, fim");
+      if (clinicaId !== null) consulta = consulta.eq("clinica_id", clinicaId);
+      return consulta.order("inicio", { ascending: true }).limit(TETO_DE_LINHAS);
+    })(),
     // Quais clientes têm Google Agenda conectada: é isso que troca o texto do
     // aviso de sincronização, cliente por cliente.
-    supabase
-      .from("clinicas")
-      .select("id, google_calendar_id")
-      .not("id", "in", LISTA_DE_CLIENTES_DE_TESTE),
+    (() => {
+      let consulta = supabase
+        .from("clinicas")
+        .select("id, google_calendar_id")
+        .not("id", "in", LISTA_DE_CLIENTES_DE_TESTE);
+      if (clinicaId !== null) consulta = consulta.eq("id", clinicaId);
+      return consulta;
+    })(),
   ]);
 
   if (cadastro.falha) return { ...SEM_DADOS, falha: cadastro.falha };
@@ -275,11 +295,14 @@ export async function carregarAgenda(): Promise<DadosDaAgenda> {
   ];
 
   if (faltando.length > 0) {
-    const { data, error } = await supabase
+    let consultaFaltantes = supabase
       .from("leads")
       .select(CAMPOS_DO_LEAD)
-      .in("id", faltando)
-      .limit(TETO_DE_LINHAS);
+      .in("id", faltando);
+    if (clinicaId !== null) {
+      consultaFaltantes = consultaFaltantes.eq("clinica_id", clinicaId);
+    }
+    const { data, error } = await consultaFaltantes.limit(TETO_DE_LINHAS);
 
     if (error) {
       return {
@@ -291,7 +314,18 @@ export async function carregarAgenda(): Promise<DadosDaAgenda> {
     linhasDeLead.push(...((data ?? []) as LinhaDeLead[]));
   }
 
-  const consultas = linhasDeConsulta.map(linhaParaConsulta);
+  // `agendamentos` não tem `clinica_id` próprio — só o lead sabe de qual
+  // clínica é. Por isso o recorte por clínica, quando há um, é feito aqui, por
+  // quem já apareceu em `linhasDeLead` (já filtrada acima), em vez de na
+  // consulta à tabela. Sem `clinicaId`, nada muda.
+  const idsDaClinicaEscolhida =
+    clinicaId === null ? null : new Set(linhasDeLead.map((l) => l.id));
+  const linhasDeConsultaNaClinica =
+    idsDaClinicaEscolhida === null
+      ? linhasDeConsulta
+      : linhasDeConsulta.filter((c) => idsDaClinicaEscolhida.has(c.lead_id));
+
+  const consultas = linhasDeConsultaNaClinica.map(linhaParaConsulta);
 
   const candidatos = linhasDeLead.map((linha): LeadDaAgenda => ({
     id: linha.id,
@@ -306,7 +340,7 @@ export async function carregarAgenda(): Promise<DadosDaAgenda> {
   // agenda: quem está em "Leads Recebidos" pode ser marcado, mas não é alguém
   // que a Agenda esteja esperando dar horário.
   const deAgenda = new Set<string>(etapasComAgenda);
-  const temConsulta = new Set(linhasDeConsulta.map((c) => c.lead_id));
+  const temConsulta = new Set(linhasDeConsultaNaClinica.map((c) => c.lead_id));
   const leads = candidatos.filter(
     (lead) => deAgenda.has(lead.etapa) || temConsulta.has(lead.id),
   );
@@ -316,12 +350,26 @@ export async function carregarAgenda(): Promise<DadosDaAgenda> {
     candidatos.length >= TETO_DE_LINHAS ? "leads" : null,
   ].filter((nome): nome is string => nome !== null);
 
+  // `carregarProfissionais` não tem filtro de clínica próprio — é usada
+  // também pelo cadastro de Clientes, que a Herval precisa ver inteiro. O
+  // recorte por clínica, quando há um, fica aqui, só para esta tela.
+  // `procedimentos` (especialidades) fica de fora: é um catálogo sem
+  // `clienteId`, igual para qualquer clínica.
+  const pessoas =
+    clinicaId === null
+      ? cadastro.profissionais
+      : cadastro.profissionais.filter((p) => p.clienteId === clinicaId);
+  const clientes =
+    clinicaId === null
+      ? cadastro.clientes
+      : cadastro.clientes.filter((c) => c.id === clinicaId);
+
   return {
     consultas,
     leads,
     candidatos,
-    pessoas: cadastro.profissionais,
-    clientes: cadastro.clientes,
+    pessoas,
+    clientes,
     procedimentos: cadastro.especialidades,
     ocupados,
     clientesComGoogleAgenda,

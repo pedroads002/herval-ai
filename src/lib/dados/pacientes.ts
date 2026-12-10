@@ -14,7 +14,12 @@
  */
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { supabaseConfigurado } from "@/lib/supabase/config";
-import { ehHervalAdmin, PAPEIS, type Autorizacao } from "@/lib/autorizacao";
+import {
+  ehHervalAdmin,
+  operacaoAtivaDoUsuario,
+  PAPEIS,
+  type Autorizacao,
+} from "@/lib/autorizacao";
 import { ETAPA_SEM_LEAD, type EtapaFunil } from "@/data/leads";
 import {
   etapaDaLista,
@@ -100,7 +105,11 @@ export function lerFiltros(
     clienteId:
       ehHervalAdmin(autorizacao) && Number.isInteger(cliente) && cliente > 0
         ? cliente
-        : null,
+        // Cliente (admin ou operacional) não precisa de filtro explícito: o
+        // RLS já restringe à própria clínica, e sempre é uma só. Para
+        // colaborador_crc o filtro é necessário mesmo com RLS — vinculado a
+        // mais de uma clínica, ele veria as duas misturadas sem isto.
+        : operacaoAtivaDoUsuario(autorizacao),
     etapa: etapaDaLista(texto("etapa")),
     busca: limparBusca(texto("busca")),
     pagina: Number.isInteger(pagina) && pagina > 0 ? pagina : 1,

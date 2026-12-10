@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import type { Autorizacao } from "@/lib/autorizacao";
-import { carregarAutorizacao, ehHervalAdmin } from "@/lib/autorizacao";
+import { carregarAutorizacao, ehColaboradorCrc, ehHervalAdmin } from "@/lib/autorizacao";
 import { carregarPerfil } from "@/lib/perfil";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
+import { registrarAtividadeDoColaborador } from "@/lib/acoes/auditoriaColaborador";
 
 /**
  * O envio manual do CRC: o que a equipe escreve na tela de atendimento sai
@@ -265,6 +266,20 @@ export async function POST(request: Request) {
 
   if (!resultado?.enviada) {
     return recusar(resultado?.motivo ?? "A mensagem não foi enviada.", 422);
+  }
+
+  // Só para a auditoria do colaborador_crc — ver `auditoriaColaborador.ts`.
+  // `podeFalarPeloLead`, acima, já conferiu que este lead é da clínica
+  // selecionada (`autorizacao.operacaoId`) — é essa a clínica da atividade.
+  if (ehColaboradorCrc(autorizacao)) {
+    await registrarAtividadeDoColaborador({
+      autorizacao,
+      clinicaId: autorizacao.operacaoId,
+      tipoAcao: "mensagem_enviada",
+      tabelaAfetada: "mensagens",
+      registroId: String(leadId),
+      detalhe: { tipo: midia ? midia.tipo : "texto" },
+    });
   }
 
   return NextResponse.json({ enviada: true, autor: perfil.nomeCompleto });

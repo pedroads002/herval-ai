@@ -130,8 +130,9 @@ const CAMPOS_DO_AGENDAMENTO =
   "id, lead_id, unidade_id, profissional_id, especialidade_id, data_consulta, hora_consulta, status, confirmada, fechado_por, canal_fechamento, observacao, criado_em";
 
 /**
- * `clinicaId` vem de `operacaoDoUsuario(autorizacao)`: `null` para a Herval
- * (lê todas as clínicas, como hoje); o id da própria operação para o cliente.
+ * `clinicaId` vem de `operacaoAtivaDoUsuario(autorizacao)`: `null` para a
+ * Herval (lê todas as clínicas, como hoje); o id da própria operação para o
+ * cliente, ou da clínica escolhida para o `colaborador_crc`.
  * Só filtra `leads`, que tem `clinica_id` direto — `agendamentos`/`eventos`
  * não têm a coluna (só chegam à clínica via `unidade_id`/`lead_id`) e o RLS já
  * restringe o cliente à própria operação nessas tabelas (mesmo padrão de

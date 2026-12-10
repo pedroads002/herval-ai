@@ -22,17 +22,32 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
  * se o link for aberto no MESMO navegador que pediu a recuperação. Com
  * `token_hash` funciona em qualquer aparelho, que é o caso real: pedir no
  * computador e abrir o e-mail no celular.
+ *
+ * Também recebe `type=invite`: o convite do `colaborador_crc`
+ * (`/api/admin/colaboradores/criar`) usa `auth.admin.inviteUserByEmail`, do
+ * próprio Supabase, sem nenhuma tela de conclusão própria — ao contrário do
+ * autocadastro de cliente (`/convite/[token]`), que é um sistema à parte com
+ * token e código de acesso. É a mesma troca de token por sessão, só com
+ * `type` diferente; o Supabase aceita "invite" em `verifyOtp` igual a
+ * "recovery". O modelo de e-mail "Invite user" no Supabase precisa apontar
+ * para cá com `&type=invite`. Depois de logada, a pessoa pode trocar a senha
+ * a qualquer momento em "esqueci minha senha" — "Criar senha nova" aqui serve
+ * tanto para quem recupera quanto para quem está entrando pela primeira vez.
  */
+const TIPOS_ACEITOS = new Set(["recovery", "invite"]);
+
 export async function GET(request: NextRequest) {
   const parametros = request.nextUrl.searchParams;
   const tokenHash = parametros.get("token_hash");
   const tipo = parametros.get("type");
 
-  if (!tokenHash || tipo !== "recovery") return irPara(request, true);
+  if (!tokenHash || !tipo || !TIPOS_ACEITOS.has(tipo)) {
+    return irPara(request, true);
+  }
 
   const supabase = await criarClienteServidor();
   const { error } = await supabase.auth.verifyOtp({
-    type: "recovery",
+    type: tipo as "recovery" | "invite",
     token_hash: tokenHash,
   });
 

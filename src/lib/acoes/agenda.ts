@@ -21,6 +21,7 @@ import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { statusPossiveis, type StatusDaConsulta } from "@/lib/dados/agenda";
 import { exigirSessao, moverEtapaPelaAgenda } from "@/lib/acoes/etapaDoLead";
+import { registrarAtividadeDoColaborador } from "@/lib/acoes/auditoriaColaborador";
 import {
   lerConsulta,
   numeroDoCampo,
@@ -310,7 +311,23 @@ export async function marcarConsulta(
     sessao,
     dados.lead_id,
     ETAPA_AGENDADO,
+    autorizacao,
   );
+
+  // Só para a auditoria do colaborador_crc — ver `auditoriaColaborador.ts`.
+  const { data: leadDaConsulta } = await sessao.supabase
+    .from("leads")
+    .select("clinica_id")
+    .eq("id", dados.lead_id)
+    .maybeSingle();
+  await registrarAtividadeDoColaborador({
+    autorizacao,
+    clinicaId: leadDaConsulta?.clinica_id ?? null,
+    tipoAcao: aberta ? "consulta_remarcada" : "consulta_marcada",
+    tabelaAfetada: "agendamentos",
+    registroId: String(aberta?.id ?? dados.lead_id),
+    detalhe: { leadId: dados.lead_id, fechadoPor },
+  });
 
   revalidar();
   return aceitar(
@@ -361,11 +378,33 @@ export async function definirDesfechoDaConsulta(
 
   if (error) return recusar(`Não deu para gravar o desfecho: ${error.message}`);
 
+  // Só para a auditoria do colaborador_crc — ver `auditoriaColaborador.ts`.
+  const autorizacao = await carregarAutorizacao();
+
   const destino = etapaDoDesfecho(desfecho);
   const aviso =
     destino === null
       ? null
-      : await moverEtapaPelaAgenda(sessao, consulta.lead_id, destino);
+      : await moverEtapaPelaAgenda(
+          sessao,
+          consulta.lead_id,
+          destino,
+          autorizacao,
+        );
+
+  const { data: leadDaConsulta } = await sessao.supabase
+    .from("leads")
+    .select("clinica_id")
+    .eq("id", consulta.lead_id)
+    .maybeSingle();
+  await registrarAtividadeDoColaborador({
+    autorizacao,
+    clinicaId: leadDaConsulta?.clinica_id ?? null,
+    tipoAcao: "consulta_desfecho",
+    tabelaAfetada: "agendamentos",
+    registroId: String(consulta.id),
+    detalhe: { leadId: consulta.lead_id, status: desfecho },
+  });
 
   revalidar();
   return aceitar(
