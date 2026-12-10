@@ -18,6 +18,7 @@ import {
   Stethoscope,
   ClipboardList,
   UserRound,
+  UserCog,
 } from "lucide-react";
 import LogoHerval from "@/components/LogoHerval";
 import MenuGaveta from "@/components/MenuGaveta";
@@ -33,6 +34,9 @@ const itens = [
   { href: "/teste-ia", rotulo: "Teste da IA", Icone: Bot },
   { href: "/regua-automacao", rotulo: "Régua de Automação", Icone: Workflow },
   { href: "/clientes", rotulo: "Clientes", Icone: Stethoscope },
+  // Equipe interna da Herval (CRC multi-clínica) — não confundir com
+  // "Equipe", que é a tela do cliente para a própria equipe dele.
+  { href: "/colaboradores", rotulo: "Colaboradores", Icone: UserCog },
   // O endereço segue "/especialidades" porque é o nome da tabela no banco e
   // mudá-lo quebraria qualquer link já salvo. O rótulo é a palavra da agência.
   { href: "/especialidades", rotulo: "Procedimentos", Icone: ClipboardList },
