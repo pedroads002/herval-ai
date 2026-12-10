@@ -54,6 +54,13 @@ export async function carregarMetricasDoColaborador(
     .select("tipo_acao")
     .eq("usuario_id", usuarioId)
     .gte("criado_em", desde)
+    // Só a própria ação comercial (ver `TIPOS_CONHECIDOS`). `vinculo_concedido`/
+    // `vinculo_revogado` também caem nesta tabela (gravados pelas rotas de
+    // admin em `/api/admin/colaboradores`), mas são decisão da Herval sobre o
+    // colaborador, não algo que ele fez — contá-los aqui gerava "Total: 1" e um
+    // tipo sem rótulo amigável para um CRC recém-vinculado sem nenhum
+    // atendimento ainda, o que não é o propósito desta tela.
+    .in("tipo_acao", Object.keys(TIPOS_CONHECIDOS))
     .limit(TETO_DE_LINHAS);
 
   if (clinicaId !== null) {
