@@ -4,7 +4,35 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-11 (**Agenda do Dr. Gustavo Amaral (clínica 40)
+_Última atualização: 2026-12-11 (**3ª correção de timeout real, reportada
+pelo dono: Visão Geral, Conversas e Relatórios ainda davam "canceling
+statement due to statement timeout" no acesso do Dr. Gustavo, mesmo depois
+do fix de RLS de 15 tabelas feito antes nesta mesma sessão.** Causa
+diferente da anterior: essas três telas leem `mensagens` inteira, paginada,
+sem filtro por clínica (o filtro é feito pela RLS, não pela query) — e a
+policy de SELECT chamava a função `lead_vinculado_ao_colaborador(lead_id)`
+direto no OR. Por ser uma função opaca, o Postgres não consegue reescrevê-la
+como hashed subplan (o que a condição anterior, "própria clínica", já
+ganhava de graça por ser um EXISTS inline) — ela rodava uma vez **por linha
+da tabela inteira** (15.925 mensagens de todas as clínicas) sempre que as
+duas primeiras condições eram falsas, o que é o caso típico de uma clínica
+pequena (poucas mensagens, espalhadas) dentro de uma tabela com o volume de
+todas somadas. Por isso só afetava quem tem pouco volume (Dr. Gustavo) e não
+quem tem muito (Dr. Geronimo, cujas mensagens ficam concentradas no início
+da tabela). Medido antes do fix, com o papel real do Dr. Gustavo: ~7,2s só
+para UMA página de 1000 linhas — e a leitura completa pode levar até ~16
+páginas, estourando qualquer timeout. **Corrigido** (migration
+`corrige_timeout_leitura_mensagens`, espelhada em
+`supabase/corrige-timeout-leitura-mensagens.sql`): a chamada de função foi
+trocada por um `EXISTS` inline equivalente, correlato só por
+`l.id = mensagens.lead_id` — mesma forma que a condição anterior já usa, e
+que o Postgres consegue otimizar. Medido depois do fix, mesmo cenário:
+~15,6ms (era ~7200ms). Testado antes de fechar: contagem de mensagens
+visíveis para o Dr. Geronimo continua exatamente 15.925 (igual ao total real
+da clínica 39 — nenhum vazamento, nenhuma perda de isolamento); `get_advisors`
+(security) sem erro novo. Só a policy de SELECT de `mensagens` mudou; INSERT/
+UPDATE não têm o mesmo problema (aplicam a regra a uma linha, não a um scan)
+e não foram tocados. Anterior, mesmo dia: **Agenda do Dr. Gustavo Amaral (clínica 40)
 espelhada no sistema, pedido explícito do dono, mesmo mecanismo do Dr.
 Geronimo.** Mecanismo já existia e é genérico (`Helô - Espelho da agenda
 (ocupados)`, a cada 10 min, lê toda clínica ativa com `google_calendar_id`
