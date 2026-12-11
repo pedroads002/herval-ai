@@ -4,7 +4,30 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-11 (**2ª correção urgente, achada pelo dono: o
+_Última atualização: 2026-12-11 (**Timeout em "algumas seções" do acesso
+cliente, reportado pelo dono para as clínicas mais recentes (Dr. Gustavo,
+Dr. Mateus, Dra. Fabiana).** Causa: a correção de performance de RLS de
+04/12 (`corrige_performance_rls_agendamentos_eventos_tarefas_notas`) só
+cobriu 4 tabelas (`agendamentos`, `lead_etapa_eventos`, `tarefas`,
+`notas`); `leads` — a tabela mais central do sistema — e outras 14
+tabelas (`clinicas`, `vendas`, `ligacoes`, `agendamento_remarcacoes`,
+`agenda_ocupados`, `clinica_especialidades`, `clinica_fotos`,
+`follow_up_mensagens`, `integracoes_whatsapp`, `templates`,
+`template_mensagens`, `unidades`, `profissionais`,
+`profissional_especialidades`, `profissional_unidades`) continuavam com
+`eh_herval_admin()`/`operacao_do_usuario()` sem `(select ...)`, o mesmo
+padrão lento. **Corrigido** (migration
+`corrige_performance_rls_tabelas_restantes`, espelhada em
+`supabase/corrige-performance-rls-tabelas-restantes.sql`): mesma técnica
+de 04/12 aplicada a todas — nenhuma regra de acesso mudou, só a forma de
+avaliar; `lead_na_operacao`/`profissional_na_operacao`/`unidade_na_operacao`
+(que chamavam `operacao_do_usuario()` sem embrulhar por dentro da própria
+função) foram substituídas por EXISTS equivalente nas tabelas que as
+usavam. `get_advisors` (security) sem erro novo depois de aplicar.
+**Verificação real pendente:** confirmar com o dono que as telas que
+davam timeout abrem normalmente agora, no acesso de Dr. Gustavo/Dr.
+Mateus/Dra. Fabiana. Anterior, mesmo dia: **2ª correção urgente, achada
+pelo dono: o
 aviso que a Helô manda à especialista (WhatsApp do Dr. Geronimo) trazia
 procedimento, necessidade, motivação, nível de interesse e resumo, mas
 nunca o nome nem o telefone do lead — sem isso a especialista não
