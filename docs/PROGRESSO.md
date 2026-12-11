@@ -4,7 +4,20 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-11 (**Correção urgente, achada pelo dono:
+_Última atualização: 2026-12-11 (**2ª correção urgente, achada pelo dono: o
+aviso que a Helô manda à especialista (WhatsApp do Dr. Geronimo) trazia
+procedimento, necessidade, motivação, nível de interesse e resumo, mas
+nunca o nome nem o telefone do lead — sem isso a especialista não
+conseguia localizar o lead no sistema.** Corrigido no sub-workflow `Helô -
+Transferir para especialista` (`mvhAtVMGhY8xh8Ow`): a query que pausa a
+Helô (`Pausar a Helô (transferência)`) passou a trazer `nome` e `telefone`
+do lead no `RETURNING`; o nó `Montar aviso` formata o telefone
+((DD) 9XXXX-XXXX) e inclui "Lead" e "Telefone" logo no topo da mensagem,
+antes do procedimento. Testado antes de publicar com lead descartável
+(`TESTE CLAUDE 2`, apagado depois): aviso gerado confirmado com as duas
+linhas novas. Publicado no n8n (`activeVersionId:
+701da174-0bb0-4d62-b3ab-a94837a2e3ed`). Anterior, mesmo dia: **Correção
+urgente, achada pelo dono:
 Helô transferia para a especialista já na 1ª mensagem do lead, só por
 citar o nome do procedimento ("gostaria de falar da Blefaro"), sem
 acolhimento/investigação/construção de valor — não era o desenho
