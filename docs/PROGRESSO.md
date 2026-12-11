@@ -4,7 +4,34 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-11 (**Timeout em "algumas seções" do acesso
+_Última atualização: 2026-12-11 (**"Acesso FULL/MEDIUM" — cliente com e
+sem IA/ChatBot (Helô), pedido do dono para atender a fila de espera.**
+Diagnóstico de produto (sem código): a divisão é, na prática, um único
+interruptor por clínica ("Helô responde o lead automaticamente: sim/
+não") — CRM, agenda, Pacientes e todas as automações (follow-up,
+lembretes, confirmação) são idênticos nos dois estados; a única
+diferença real é quem responde o WhatsApp. Duas decisões fechadas com o
+dono: (1) desligado, o WhatsApp continua recebendo e gravando a
+mensagem normalmente (vira lead/conversa em Atendimento), só que
+ninguém responde sozinho — a equipe responde pelo painel, como já
+acontece com o envio manual do CRC; (2) a mudança nunca é retroativa —
+só vale para mensagens novas a partir do momento em que o interruptor
+muda de estado. **Arquitetura: o interruptor já existia em produção,
+não foi preciso construir nada.** A coluna `clinicas.modo_atendimento`
+(valores `'Todo lead'`/`'Só humano'`/`'Pausada'`/`'Só marketing'`) já é
+lida pela trava mais antiga do sistema ("Trava 1 - Clínica permite?" em
+`Helô - base`): `'Só humano'` já grava a mensagem do lead, não aciona a
+Helô e **já abre uma tarefa automática avisando o CRC** — exatamente o
+comportamento combinado, sem nenhuma mudança de código/schema/n8n.
+Confirmado que nenhum outro workflow (automações) depende desse campo.
+**Aplicado:** `modo_atendimento = 'Só humano'` para as clínicas 40 (Dr.
+Gustavo Amaral), 41 (Dr. Mateus Patez) e 44 (Dra. Fabiana Buani) — only
+`update`, sem nenhuma outra alteração. **Clínica 39 (Dr. Geronimo), por
+exigência explícita do dono, não foi tocada em nenhum momento desta
+tarefa** — confirmado por `select` antes e depois do `update`, continua
+`'Todo lead'`. Nenhuma alteração em código, migration ou workflow n8n
+foi necessária. Anterior, mesmo dia: **Timeout em "algumas seções" do
+acesso
 cliente, reportado pelo dono para as clínicas mais recentes (Dr. Gustavo,
 Dr. Mateus, Dra. Fabiana).** Causa: a correção de performance de RLS de
 04/12 (`corrige_performance_rls_agendamentos_eventos_tarefas_notas`) só
