@@ -4,7 +4,15 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-10 (Conexão self-service de WhatsApp por
+_Última atualização: 2026-12-11 (Prompt do `Supervisor1` formaliza a regra
+de transferência para especialista — clínica 39 — quando o lead já teve
+contato antes (ex.: voltou de Nutrição): reler histórico, reidentificar
+necessidade e reengajar antes de transferir. Auditoria confirmou 8
+transferências reais desde 10/12, inclusive 2 leads vindos de Nutrição
+cujo resumo já mostrava essa releitura de contexto por generalização do
+modelo — agora é regra explícita, não mais inferida. Publicado no n8n
+(`Helô - base`, `activeVersionId: 65f1d1c3-24bf-4a15-8ed8-371ea24757ee`).
+Anterior: Conexão self-service de WhatsApp por
 clínica via QR Code — painel do cliente (cliente_admin e
 cliente_operacional) passa a conectar/reconectar/desconectar o próprio
 WhatsApp sem depender do admin, para qualquer clínica (não só a 39).
