@@ -4,7 +4,27 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-11 (Prompt do `Supervisor1` formaliza a regra
+_Última atualização: 2026-12-11 (**Correção urgente, achada pelo dono:
+Helô transferia para a especialista já na 1ª mensagem do lead, só por
+citar o nome do procedimento ("gostaria de falar da Blefaro"), sem
+acolhimento/investigação/construção de valor — não era o desenho
+pedido (Helô: acolhimento → conexão → investigação → construção de
+valor → qualificação financeira; só depois, especialista). Causa:
+o gatilho "necessidade identificada" no prompt do `Supervisor1`
+considerava qualquer menção ao procedimento como necessidade, sem
+exigir que a pessoa tivesse contado o que a incomoda ou o resultado
+que busca. Confirmado em produção: leads 806/807/808/809 (clínica 39)
+transferidos entre 13 e 16 segundos após a primeira mensagem, zero
+acolhimento.** Corrigido no prompt do `Supervisor1`: citar o nome de
+um procedimento deixou de contar como gatilho; a Helô agora sempre
+acolhe, investiga e constrói valor antes de considerar os gatilhos de
+transferência (necessidade identificada ou reação a valor). Testado
+antes de publicar com lead descartável (`TESTE CLAUDE`, apagado depois):
+1ª mensagem só com o nome do procedimento → Helô acolhe e investiga,
+sem transferir; 2ª mensagem contando o incômodo real → transferência
+correta, com resumo estruturado. Publicado no n8n (`Helô - base`,
+`activeVersionId: e6b286dc-2c4f-44ed-98fc-2671fbf62660`). Anterior, mesmo
+dia: prompt do `Supervisor1` formaliza a regra
 de transferência para especialista — clínica 39 — quando o lead já teve
 contato antes (ex.: voltou de Nutrição): reler histórico, reidentificar
 necessidade e reengajar antes de transferir. Auditoria confirmou 8
