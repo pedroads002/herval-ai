@@ -4,7 +4,35 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-11 (**"Acesso FULL/MEDIUM" — cliente com e
+_Última atualização: 2026-12-11 (**Régua de follow-up (F1-F7, áudio + texto
+com pergunta) replicada do Dr. Geronimo para o Dr. Gustavo Amaral (clínica
+40), pedido explícito do dono.** Os 7 áudios foram enviados pelo dono pelo
+chat e os textos vieram do doc de follow-up da equipe; subidos para o bucket
+R2 `helo-midias` em `follow-up/clinica-40/f1.mp3`...`f7.mp3` (workflow n8n
+temporário, descartável, criado só para o upload — baixava de um link do
+Google Drive compartilhado temporariamente e subia pro R2 com a credencial
+já existente; arquivado e o link do Drive revogado depois de confirmar os
+7 objetos no bucket com o tamanho em bytes idêntico ao original). 14 linhas
+novas em `follow_up_mensagens` (clinica_id=40, 2 por etapa: áudio ordem 1 +
+texto com CTA ordem 2, mesmo padrão da clínica 39) — conferido por SQL que a
+consulta `Buscar bolhas` já escolhe essas linhas no lugar do texto padrão.
+**Achado e corrigido no caminho:** o workflow `Helô - Escada de follow-up`
+excluía clínicas com `modo_atendimento = 'Só humano'` da régua automática —
+o que faria a escada nunca disparar para Dr. Gustavo (e Dr. Mateus/Dra.
+Fabiana), já que o "interruptor" deles foi desligado na tarefa anterior.
+Isso contradizia o que tinha sido documentado no diagnóstico FULL/MEDIUM
+("nenhum outro workflow depende desse campo") — confirmado com o dono que a
+escada deve continuar rodando com o interruptor desligado (só a resposta
+conversacional da Helô é afetada) e corrigido: a consulta `Leads vencidos`
+passou a excluir só `'Pausada'`. Testado antes de publicar: SQL mostrou que
+nenhum lead dispararia de imediato (sem envio retroativo). Publicado no n8n
+(`activeVersionId: d3493783-e658-470a-bd62-6bdd8cc3ccd3`). **Verificação real
+pendente:** nenhuma execução ponta a ponta da escada foi feita contra a
+instância real (`clinica-40`) — a consulta foi validada por SQL, não com
+lead disparando de verdade, para não arriscar leads reais de outras clínicas
+na mesma rodada do relógio da escada; confirmar no próximo ciclo de 24h que
+um lead do Dr. Gustavo recebe a bolha de áudio corretamente. Anterior, mesmo
+dia: **"Acesso FULL/MEDIUM" — cliente com e
 sem IA/ChatBot (Helô), pedido do dono para atender a fila de espera.**
 Diagnóstico de produto (sem código): a divisão é, na prática, um único
 interruptor por clínica ("Helô responde o lead automaticamente: sim/
