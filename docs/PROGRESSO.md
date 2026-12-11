@@ -4,7 +4,40 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-11 (**3ª correção de timeout real, reportada
+_Última atualização: 2026-12-11 (**Auditoria completa dos 26 workflows n8n
+da Helô, pedida pelo dono após abrir o `Helô - base` e achar a bagunça visual
+suspeita (143 nós, canvas de ~7.100px, lógica de resposta por tipo de mídia
+quadruplicada, 58 nós com nomes de copia-e-cola tipo `Dados1`/`Buscar
+Cliente1`). Só leitura, nenhuma alteração nesta etapa.** Confirmado que a
+bagunça visual é real (dívida técnica de manutenção — sem error workflow
+configurado no `Helô - base`, 129/143 nós no padrão `stopWorkflow`), mas
+**não** é a causa dos bugs sem explicação; a causa real eram dois problemas
+de processo, achados e dois já resolvidos nesta sessão: **(1) corrigido —**
+`Helô - Lembretes de Consulta (checagem)` tinha a trava "não enviar lembrete
+para lead em Outros Contatos/Comparecimento/Venda Ganha/Venda Perdida"
+escrita no rascunho mas nunca publicada; a versão ativa (rodando a cada 5
+min) ficou meses sem essa trava. Conferido por SQL antes de publicar: zero
+agendamentos nessas 4 etapas estavam elegíveis para lembrete no momento —
+sem efeito retroativo. Publicado (`activeVersionId: d030214c-63e8-
+47f3-ba1f-1fb9e0143ef4`). **(2) Pendente de decisão do dono —** o workflow
+`Helô - Integração WhatsApp (self-service)` já está ativo em produção
+(webhook real criando instância Evolution e gravando em
+`clinicas`/`integracoes_whatsapp`), e o `Helô - base` já tem os nós de guarda
+(`É mensagem recebida?` → `Extrair dados do evento` → `Atualizar status de
+conexão`) que o plano registrado (`sunny-plotting-lake.md`) previa só como
+contingência "se for inevitável tocar o workflow principal" — contradizendo
+a linha final desse mesmo plano ("nenhuma alteração até aprovação
+explícita"). Não alterado; aguardando o dono decidir se segue ativo ou é
+pausado para revisão. **Também achado, sem risco imediato (dívida técnica,
+não bug):** a lista `('Outros Contatos','Comparecimento','Venda Ganha',
+'Venda Perdida')` está copiada manualmente em pelo menos 6 workflows n8n
+distintos (fora o Next.js) — sem fonte única; `Helô - Fila de tarefas da IA
+(dev)` (inativo) tem comentário dizendo que copiou a trava 4 "palavra por
+palavra" do `Helô - base`, mas a expressão real diverge; `Helô - Admin -
+Criar Instancia Evolution` e `Helô - Travas (dev)` são protótipos inativos,
+só poluição.)_
+
+_Atualização anterior: 2026-12-11 (**3ª correção de timeout real, reportada
 pelo dono: Visão Geral, Conversas e Relatórios ainda davam "canceling
 statement due to statement timeout" no acesso do Dr. Gustavo, mesmo depois
 do fix de RLS de 15 tabelas feito antes nesta mesma sessão.** Causa
