@@ -4,7 +4,28 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-11 (**Régua de follow-up (F1-F7, áudio + texto
+_Última atualização: 2026-12-11 (**Agenda do Dr. Gustavo Amaral (clínica 40)
+espelhada no sistema, pedido explícito do dono, mesmo mecanismo do Dr.
+Geronimo.** Mecanismo já existia e é genérico (`Helô - Espelho da agenda
+(ocupados)`, a cada 10 min, lê toda clínica ativa com `google_calendar_id`
+preenchido e sincroniza em `agenda_ocupados`) — nenhuma alteração de código
+ou n8n foi necessária, só dado. Dono confirmou que a agenda
+(`atendimentoagsa@gmail.com`) já estava compartilhada com a conta Google de
+integração; preenchido `clinicas.google_calendar_id` para a clínica 40 e
+testado de verdade (não simulado): rodada manual do workflow trouxe 14
+eventos reais da agenda do Dr. Gustavo para `agenda_ocupados`, sem erro,
+clínica 39 sem alteração (continua com os mesmos 152 eventos de antes).
+Conferido também, no sub-workflow `Helô - Agenda (Google Calendar)` (criação/
+cancelamento/reagendamento de consulta), que existe uma formatação especial
+de evento (card amarelo banana) só para `clinica_id === 39` — a clínica 40
+cai no caminho genérico normalmente, sem risco de herdar esse comportamento
+específico do Dr. Geronimo. **Pendências para a agenda do Dr. Gustavo virar
+"booking" completo (fora do pedido desta tarefa, que era só espelhar
+ocupados):** `agenda_dias_semana`, `agenda_hora_inicio/fim`,
+`agenda_intervalo_inicio/fim` e `agenda_mensagem_confirmacao` continuam nulos
+nessa clínica — e, como `modo_atendimento = 'Só humano'`, não é a Helô quem
+agendaria de qualquer forma; registrar aqui para não esquecer caso o cenário
+mude. Anterior, mesmo dia: **Régua de follow-up (F1-F7, áudio + texto
 com pergunta) replicada do Dr. Geronimo para o Dr. Gustavo Amaral (clínica
 40), pedido explícito do dono.** Os 7 áudios foram enviados pelo dono pelo
 chat e os textos vieram do doc de follow-up da equipe; subidos para o bucket
