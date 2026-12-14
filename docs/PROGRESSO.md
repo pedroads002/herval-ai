@@ -4,7 +4,109 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-11 (**Auditoria completa dos 26 workflows n8n
+_Última atualização: 2026-12-14 (**Auditoria comercial do Dr. Geronimo (11-14/12,
+pedida pelo dono via skill `gestor-comercial`) + hardening de segurança da conexão
+self-service de WhatsApp + um incidente real durante o teste ponta-a-ponta, já
+remediado por completo.**
+
+**1) Auditoria comercial:** 60 leads recebidos na clínica 39 no período, 100%
+atendidos pela Helô no primeiro contato, 14 (23%) transferidos para a especialista
+humana (Sandra). **Ponto mais crítico, identificado pelo dono e confirmado lendo
+conversa por conversa:** zero agendamentos registrados desde sexta (11/12), apesar
+de haver conversão real acontecendo — achados pelo menos 2 agendamentos reais
+fechados pela especialista (leads 837/Lucimar e 819/Silva), digitando o aviso de
+confirmação à mão no WhatsApp, sem nunca passar pelo painel; por isso não entravam
+em `agendamentos`, não disparavam lembrete de 24h/2h, não apareciam em nenhuma
+métrica. Os dois foram lançados manualmente no sistema pelo dono depois da
+confirmação. Achado também, sem correção pedida ainda: SLA real de primeira
+resposta da especialista varia de minutos a ~29h, concentrado à noite — risco de
+perda de lead quente.
+
+**2) Causa raiz do "zero agendamento" e correção publicada no n8n** (pedido
+explícito do dono: "precisa ser feito à risca, e de forma automática"): o
+workflow `Helô - Reativação por inatividade (12h)` (`Dcg0m1EhhAAMVwjj`) só
+reativava a Helô quando a **última mensagem do lead** ficava sem nenhuma resposta
+— uma única mensagem humana de abertura ("Boa noite, sou a Sandra") já contava
+como "respondido" e travava o lead parado para sempre, mesmo sem fechamento.
+Confirmado com caso real: lead 828 (Francisco) recebeu só um "oi" da especialista
+em 13/12 22h e ficou mais de 24h sem nenhum retorno, sem o sistema notar.
+**Corrigido:** a query do nó `Buscar leads parados 12h (clínica 39)` ganhou uma
+segunda condição — reativa também quando o lead está pausado para a especialista
+(`atendimento_ia = 'pause'`), a conversa está parada (nenhuma mensagem de ninguém,
+de nenhum tipo) há 12h ou mais, e não houve agendamento criado desde a pausa.
+Testada isoladamente por SQL antes de publicar: hoje já pegaria 16 leads parados
+nessa situação (inclusive o Francisco). Publicado
+(`activeVersionId: 41a9d7c9-eeca-4d55-976c-c8f9d845b260`). Não altera
+`Helô - base` nem as outras clínicas (filtro já era só `clinica_id = 39`).
+
+**3) Hardening de segurança da conexão self-service de WhatsApp**
+(`Helô - Integração WhatsApp (self-service)`, `HOFkAK8f8pu9m5cy`), 4 ações
+aprovadas pelo dono em sequência depois de ele constatar que o recurso já estava
+ativo em produção além do que tinha aprovado antes: **(a) token dedicado** — o
+webhook do painel trocou do token compartilhado (`Header Auth Painel Helô`) para
+uma credencial nova e exclusiva (`Header Auth Integração WhatsApp`, criada
+manualmente pelo dono no n8n), publicado e testado (token antigo passa a dar 403).
+**(b) Limite de frequência** — nós novos `Checar frequência`/
+`Ação recente demais?`/`Resposta - aguarde`, bloqueiam ação repetida na mesma
+clínica em menos de 10s. **Regressão introduzida por essa mudança, achada e
+corrigida na mesma sessão:** o nó `Checar frequência` (Postgres) substitui todo o
+`$json` do item só pelo resultado da própria query — derrubou silenciosamente o
+campo `instancia_whatsapp` que o nó seguinte (`Decidir rota`) lia do item
+anterior, fazendo `desconectar`/`reconectar` falharem (`instanceName` vazio) sem
+erro visível no painel. **Corrigido:** `Decidir rota` passou a ler
+`instancia_whatsapp` explicitamente do nó de origem (`$('Buscar clínica')`), não
+do item imediatamente anterior — lição registrada: nunca ler campo por `$json`
+bruto atravessando um nó de banco inserido no meio do fluxo, sempre nomear o nó de
+origem. **(c) Teste real ponta-a-ponta** com instância e clínica descartáveis
+(`id 45`, "TESTE - apagar depois"). **(d) Variáveis novas na Vercel**
+(`N8N_INTEGRACAO_WHATSAPP_URL/TOKEN/HEADER`, mesmo padrão de `N8N_ENVIO_*`)
+salvas, mas **ainda sem deploy disparado** — o painel Next.js continua usando o
+token compartilhado até o próximo deploy (avisar o dono antes de disparar).
+
+**4) Incidente durante o teste real, já remediado por completo:** ao escanear o
+QR de teste com o WhatsApp **pessoal** do dono (não um número descartável), a
+própria Evolution sincronizou o histórico real daquela conta (15.249 mensagens,
+1.734 contatos) para dentro da instância de teste — comportamento do
+WhatsApp/Baileys ao parear um aparelho, não um bug do projeto, e não evitável só
+por configuração (`Setting.syncFullHistory=false` não impediu). **Verificado e
+confirmado, com evidência, que a clínica 39 (Dr. Geronimo) nunca foi tocada**:
+linha de `clinicas` (id 39) inalterada (checada 2x, antes e depois do incidente),
+zero linhas em `integracoes_whatsapp` para a clínica 39, zero leads/mensagens
+criados para a clínica de teste, e o único evento de conexão que chegou ao
+`Helô - base` foi corretamente desviado pelo nó de guarda para o caminho de
+status, nunca tocando leads/mensagens reais. **Remediado:** instância de teste
+apagada de verdade na Evolution (`delete-instance`, não só logout — remove também
+o histórico sincronizado), linhas de `integracoes_whatsapp`/`clinicas` da clínica
+de teste apagadas, workflow temporário `TEMP - QR teste (apagar)` arquivado.
+**Pendência levantada, ainda não decidida com o dono:** o mesmo risco (sincronizar
+histórico pessoal) existe para qualquer clínica real que escaneie com um número
+pessoal em vez do número comercial da clínica — vale reforçar o aviso na tela
+`/whatsapp` antes de liberar o recurso de verdade para clientes.
+
+**5) Decisão final do dono sobre a reativação (depois de conversar com o Dr.
+Geronimo, mudança de plano deliberada):** a correção do item 2 foi **revertida**.
+A partir de agora, uma vez que a Helô transfere o atendimento para a atendente/CRC
+(pausa automática, como já era), **ela só volta a responder quando a atendente
+apertar o botão de reativar no painel** — nunca sozinha, nem depois de 12h sem
+resposta, nem em feriado/fim de semana/fora do horário do Dr. Geronimo. É
+deliberado: o dono quer deixar o gargalo visível para mostrar a causa raiz ao
+Dr. Geronimo, em vez de a automação mascará-lo. Follow-up (F1-F7), lembretes de
+24h/2h e movimentação de etapa no funil continuam exatamente como são, sem
+nenhuma mudança. **Query do nó `Buscar leads parados 12h (clínica 39)` revertida**
+para a forma original, com uma linha a mais (`and coalesce(l.atendimento_ia,'')
+<> 'pause'`), para que o próprio texto da query deixe explícito que lead pausado
+nunca é tocado por esta régua — publicado
+(`activeVersionId: 4d9915c0-0029-4d3e-80cf-7de2e067d5c1`). **Gap de acesso achado
+e corrigido no caminho:** o botão de pausar/reativar a Helô (`POST
+/api/crc/ia`) só aceitava `herval_admin` — a Sandra (cliente_admin/operacional
+da própria clínica) não tinha como reativar nada, o que teria exigido o dono
+fazer isso manualmente a cada caso. **Corrigido:** a rota passou a aceitar também
+`ehCliente(autorizacao)` (cliente_admin e cliente_operacional); a RLS de `leads`
+(`atualiza_a_propria_operacao`, `clinica_id = operacao_do_usuario()`) já isolava
+por clínica antes mesmo dessa mudança — só a checagem de papel na rota estava
+bloqueando. `tsc --noEmit` limpo depois da alteração.)_
+
+_Atualização anterior: 2026-12-11 (**Auditoria completa dos 26 workflows n8n
 da Helô, pedida pelo dono após abrir o `Helô - base` e achar a bagunça visual
 suspeita (143 nós, canvas de ~7.100px, lógica de resposta por tipo de mídia
 quadruplicada, 58 nós com nomes de copia-e-cola tipo `Dados1`/`Buscar
@@ -302,7 +404,10 @@ Supabase antes de agir**, pois podem já ter sido resolvidas fora do repositóri
 | 6 | **Primeira abordagem: medida em 10/12 — ver diário.** Falta só a decisão do dono: validar com o Dr. Geronimo ou a CRC se "poucas vagas"/"vão abrir em breve" é verdade na agenda real (segue sem checagem automática); confirmar por que 579 e 580 receberam a saudação tendo mensagem (não investigado hoje). | n8n / dono |
 | 7 | **Atendimento 508: erros de condução e fechamento** | Credencial do Google conectada (dono, 02/12) e alerta de falha criado; falta confirmar o alerta no próximo erro real e entender por que a credencial falhou 96 vezes (hipótese: token de 7 dias). Prompt: só se necessário. Decidir se os 9 casos T508 viram ajuste de prompt, guarda anti-repetição das 3 últimas e rótulo de agendamento assumido pela CRC. Responder o lead 508 (CRC). Ver `docs/AUDITORIA-ATENDIMENTO-508.md`. | n8n / prompt / CRC |
 | 8 | **Remarcação pelo painel: acompanhar o primeiro caso real** | A Helô sincroniza sozinha (workflow `4OMVJA7NRVzGIs7o`) e o aviso vai ao número de atendimento e ao admin. Falta ver a primeira remarcação real chegar ao Google e ao lead. Duas consultas abertas ainda sem `google_event_id` (ver entrada de 03/12): 46 (lead Maria, 10/12 09:30) e 61 (Janete da Silva Couto, 08/12 09:30, evento da clínica às 09:00). A agenda está ocupada nesses horários; decisão humana, não criar evento. | n8n / painel |
-| 9 | **Conexão self-service de WhatsApp: confirmar payload real de conexão** | O nó novo no `Helô - base` que atualiza `integracoes_whatsapp` a partir dos eventos `qrcode.updated`/`connection.update`/`logout.instance` foi testado com payloads sintéticos (padrão conhecido da Evolution), não um evento real de um celular escaneando. Acompanhar a primeira conexão real de uma clínica pelo `/whatsapp` e confirmar que `numero_conectado` e o status batem. | n8n |
+| 9 | ~~Conexão self-service de WhatsApp: confirmar payload real de conexão~~ **Resolvido 14/12** | Confirmado com um evento de conexão real (teste ponta-a-ponta, clínica descartável 45): o nó de guarda do `Helô - base` desviou corretamente o evento para o caminho de status, sem tocar leads/mensagens. | — |
+| 10 | **Conexão self-service: aviso contra número pessoal** | O teste real (14/12) mostrou que escanear o QR com um WhatsApp pessoal (em vez do número comercial da clínica) faz a Evolution sincronizar o histórico pessoal de mensagens/contatos para dentro da instância — risco de privacidade real para qualquer clínica que repita o engano. Reforçar o aviso na tela `/whatsapp` antes de liberar o recurso para clientes de verdade. | painel |
+| 11 | **Deploy da Vercel pendente** | `N8N_INTEGRACAO_WHATSAPP_URL/TOKEN/HEADER` já estão salvas no projeto, mas só valem a partir do próximo deploy — até lá o painel usa o token compartilhado (`N8N_ENVIO_*`). Avisar o dono antes de disparar. | Vercel |
+| 12 | **SLA da especialista no self-service de transferência (Dr. Geronimo)** | Auditoria de 14/12 achou SLA de 1ª resposta humana variando de minutos a ~29h, concentrado à noite, e pelo menos 2 agendamentos fechados por fora do painel (corrigidos na hora). Sem automação pedida ainda; decisão do dono sobre janela de SLA e processo de registro continua em aberto. | CRC / dono |
 
 ### Painel e dívida técnica
 

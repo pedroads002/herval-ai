@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { carregarAutorizacao, ehHervalAdmin } from "@/lib/autorizacao";
+import { carregarAutorizacao, ehCliente, ehHervalAdmin } from "@/lib/autorizacao";
 import { carregarPerfil } from "@/lib/perfil";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { supabaseConfigurado } from "@/lib/supabase/config";
@@ -53,8 +53,13 @@ export async function POST(request: Request) {
   if (!autorizacao) {
     return recusar("Sua sessão expirou. Entre de novo para continuar.", 401);
   }
-  if (!ehHervalAdmin(autorizacao)) {
-    return recusar("Só a Herval pode pausar ou reativar a Helô.", 403);
+  // Herval admin pausa/reativa qualquer lead; cliente_admin/cliente_operacional
+  // só conseguem de verdade pausar/reativar os leads da própria clínica, porque
+  // o UPDATE abaixo roda com o cliente da sessão (RLS de `leads`,
+  // `clinica_id = operacao_do_usuario()`) — não é esta checagem que isola por
+  // clínica, é a RLS; aqui só decidimos quem pode tentar.
+  if (!ehHervalAdmin(autorizacao) && !ehCliente(autorizacao)) {
+    return recusar("Você não tem permissão para pausar ou reativar a Helô.", 403);
   }
 
   let pedido: Pedido;
