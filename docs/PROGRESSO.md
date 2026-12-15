@@ -4,7 +4,15 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-15 (**Proteção da agenda, etapa 3 de 4 (parcial): o painel passa a usar a régua única do banco (NO AR desde o merge `15c7f36`) e recusa, sem exceção, consulta em dia sem atendimento, fora do expediente, no almoço ou em dia fechado. O ajuste da Helô no n8n foi PUBLICADO (versão ativa `701189ad`), sem execução real conferida ainda.**
+_Última atualização: 2026-12-15 (**Teste do painel concluído e aviso de erro padronizado: as 5 recusas da régua da agenda e a marcação válida deram o resultado esperado na tela; o aviso de erro dos formulários passa a ser um quadro vermelho de largura total (código na branch, ainda NÃO está no ar).**
+
+**Teste do painel (feito pelo dono, clínica 39, lead de teste 910):** sábado 10h, terça 12h30, terça 17h30, terça 8h e 24/12 9h30 foram recusados com a mensagem certa e nenhuma consulta inválida foi gravada; terça 22/12 10h foi marcada (consulta 98, aprovada pela régua). Conferido no banco: registro do modo sombra com 0 violações. O aviso de novo agendamento chegou ao Dr. Geronimo (efeito esperado do caso válido). Lead 910 e a consulta 98 foram apagados com OK do dono; clínica 39 voltou a 71 consultas.
+
+**Ajuste visual (código na branch, sem deploy):** o `Aviso` compartilhado (`src/components/cadastro/comuns.tsx`) era uma pílula `rounded-full` ao lado dos botões e espremia mensagens longas. Agora o erro é um quadro vermelho de largura total em linha própria (mesmo estilo do aviso de impedimento da Agenda), com o texto quebrando normalmente; sucesso segue como pílula verde curta. Em `AbasDoAtendimento.tsx` a linha dos botões passou a quebrar de linha (`flex-wrap`), o que corrige o botão "Agendar" cortado. `tsc` passou; o único erro de lint nesse arquivo (`set-state-in-effect`, linha ~300) já existia antes. Falta ver na tela após o deploy; depende de merge em `main` com OK do dono.
+
+**Próximo:** merge em `main` para o ajuste visual ir ao ar; relatório do modo sombra (lembrete para 17/12); etapa 4 (gatilho recusa); lista de horários oferecidos pela Helô passar pela régua.
+
+_Atualização anterior: 2026-12-15 (**Proteção da agenda, etapa 3 de 4 (parcial): o painel passa a usar a régua única do banco (NO AR desde o merge `15c7f36`) e recusa, sem exceção, consulta em dia sem atendimento, fora do expediente, no almoço ou em dia fechado. O ajuste da Helô no n8n foi PUBLICADO (versão ativa `701189ad`), sem execução real conferida ainda.**
 
 **Painel (no ar: merge em `main` `15c7f36` e deploy Vercel `dpl_39FM8NJEmAGdwduCgj8Cpy5QnFJz` READY, com OK do dono; ainda sem conferência na tela):** novo `src/lib/acoes/regraDaAgenda.ts` chama `agenda_horario_valido` (mesma régua e mesma duração da Helô e do detector) e `marcarConsulta` (`src/lib/acoes/agenda.ts`) confere antes de qualquer gravação. Se o banco não responder, recusa (não deixa passar sem conferir). Decisão do dono: **recusar sem exceção**, sem botão de "marcar mesmo assim". Passou em `tsc` e `eslint`; o projeto não tem suíte de testes, então a conferência na tela fica para depois do deploy.
 
