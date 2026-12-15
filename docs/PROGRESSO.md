@@ -4,7 +4,15 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-15 (**Proteção da agenda, etapa 2 de 4: porteiro no banco em MODO SOMBRA (só observa e registra, não bloqueia nada) aplicado em produção, para todas as clínicas. Consultas 90 (Marih) e 91 (Angela) canceladas.**
+_Última atualização: 2026-12-15 (**Proteção da agenda, etapa 3 de 4 (parcial): o painel passa a usar a régua única do banco e recusa, sem exceção, consulta em dia sem atendimento, fora do expediente, no almoço ou em dia fechado. O ajuste da Helô no n8n está só no RASCUNHO, ainda não publicado.**
+
+**Painel (código, ainda não está no ar: depende de merge em `main`):** novo `src/lib/acoes/regraDaAgenda.ts` chama `agenda_horario_valido` (mesma régua e mesma duração da Helô e do detector) e `marcarConsulta` (`src/lib/acoes/agenda.ts`) confere antes de qualquer gravação. Se o banco não responder, recusa (não deixa passar sem conferir). Decisão do dono: **recusar sem exceção**, sem botão de "marcar mesmo assim". Passou em `tsc` e `eslint`; o projeto não tem suíte de testes, então a conferência na tela fica para depois do deploy.
+
+**Helô (n8n `Helô - Agenda (Google Calendar)`, `s1pYrVWlpANLrNZZ`), só rascunho:** nos caminhos de criar e de reagendar, depois da validação atual e antes de checar conflito no Google, entram 3 nós em cada caminho (consulta Postgres a `agenda_horario_valido`, um "Dentro da regra?" e uma resposta de recusa por motivo). Em recusa nada é criado no Google e a Helô devolve a mensagem do motivo e pede outro horário; em erro da consulta, vale a mensagem "preciso confirmar com a equipe". A versão no ar continua a antiga (`sameAsDraft` falso). Testado: a mesma consulta SQL devolve `dia_fechado` (24/12 09:30), `dia_sem_atendimento` (sábado), `intervalo` (12:30) e `null` (terça 10h). **Falta:** publicar o rascunho (depende do OK do dono) e, depois, fazer a lista de horários oferecidos passar pela mesma régua.
+
+**Próximo:** publicar o rascunho da Helô; deploy do painel; depois o relatório do modo sombra (lembrete para 17/12) e a etapa 4 (o gatilho passa a recusar).
+
+_Atualização anterior: 2026-12-15 (**Proteção da agenda, etapa 2 de 4: porteiro no banco em MODO SOMBRA (só observa e registra, não bloqueia nada) aplicado em produção, para todas as clínicas. Consultas 90 (Marih) e 91 (Angela) canceladas.**
 
 **O que foi aplicado** (migration `agenda_trigger_sombra`, espelhada em `supabase/agenda-trigger-sombra.sql`, aprovada pelo dono): tabela `agenda_violacoes_sombra` (RLS ligado, sem acesso do painel) e gatilho `trg_agenda_sombra` em `agendamentos` (depois de criar ou de mudar data, hora ou status de consulta "Agendada"). A cada gravação ele confere o horário com `agenda_horario_valido()` e, se for inválido, anota consulta, motivo, operação e quem gravou (sem repetir a mesma violação). **Nunca bloqueia nem altera a consulta**, e qualquer erro interno é engolido. Na clínica 39 ele dispara mas só lê e anota; nenhum dado dela foi alterado. Para desfazer: `drop trigger trg_agenda_sombra on public.agendamentos; drop function public.trg_agenda_sombra();`.
 
