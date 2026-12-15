@@ -4,7 +4,13 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-15 (**Funil mais simples (só visual, NO AR desde o merge `dde44a1`, deploy Vercel `dpl_5no8RyxVzEACurq4AFPQMQhvvdPt` READY, com OK do dono): as 16 etapas viram 10 na tela. F1 a F7 aparecem juntas em "Follow-Up"; o banco, o n8n, as mensagens, as travas, os lembretes e os relatórios não mudaram.**
+_Última atualização: 2026-12-15 (**Colaborador (colaborador_crc) passa a ver vendas e faturamento das clínicas vinculadas a ele. Regra de leitura aplicada no banco (migration `vendas_leitura_colaborador`), com OK do dono; sem mudança de código no painel.**
+
+**Causa:** a regra de SELECT de `vendas` só liberava herval_admin e cliente da clínica; o colaborador via 0 vendas (leads, agendamentos, clínicas e `lead_etapa_eventos` já o liberavam pelo vínculo). Como todas as telas leem `vendas` com o acesso do próprio usuário, Visão Geral, Funil, Pacientes e Relatórios mostravam venda e faturamento zerados só para ele. **Correção:** policy nova `le_vendas_do_colaborador_vinculado` (SELECT, `authenticated`): vendas dos leads de clínicas com vínculo ATIVO em `colaborador_clinicas`. Aditiva (não altera as policies existentes), espelhada em `supabase/vendas-leitura-colaborador.sql`. Desfazer: `drop policy le_vendas_do_colaborador_vinculado on public.vendas;`.
+
+**Testado por simulação do papel, em transação desfeita:** colaborador da clínica 40 passou de 0 para 1 venda e R$ 3.000, 0 vendas de outras clínicas, 1 clínica visível; cliente_admin da 39 segue com 8 vendas (R$ 40.000), o da 40 com 1 (R$ 3.000) e o da 41 com 0, sem ver venda de outra clínica; clínica 39 intacta (8 vendas, 71 consultas). **Falta:** o dono conferir nas telas entrando como o colaborador. **Fora do escopo (pendência):** o colaborador continua sem poder registrar, corrigir nem apagar venda (as policies de gravação só valem para cliente); só liberar se o dono pedir.
+
+_Atualização anterior: 2026-12-15 (**Funil mais simples (só visual, NO AR desde o merge `dde44a1`, deploy Vercel `dpl_5no8RyxVzEACurq4AFPQMQhvvdPt` READY, com OK do dono): as 16 etapas viram 10 na tela. F1 a F7 aparecem juntas em "Follow-Up"; o banco, o n8n, as mensagens, as travas, os lembretes e os relatórios não mudaram.**
 
 **Pedido do dono:** clientes reclamaram do excesso de etapas. Ordem na tela: Leads Recebidos, Em Contato, Outros Contatos, **Follow-Up**, Nutrição, Agendamento, Reagendamento, Comparecimento, Venda Ganha, Venda Perdida. Decisões: escolher "Follow-Up" no menu grava **F1** (começo da régua, o mesmo que a escada automática faz); nomes "Venda Ganha" e "Venda Perdida" ficam no singular; o histórico mostra "Follow-Up · F3".
 
