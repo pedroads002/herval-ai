@@ -54,6 +54,7 @@ import {
   useQuandoDerCerto,
 } from "@/components/cadastro/comuns";
 import { RESULTADO_INICIAL } from "@/lib/acoes/resultadoDoCadastro";
+import { rotuloDaEtapa } from "@/data/etapasVisuais";
 
 type Modo = "Dia" | "Semana";
 
@@ -1336,7 +1337,7 @@ function FormularioNovaConsulta({
                   <optgroup label="Outros leads do Funil">
                     {outros.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.nome} · {c.etapa}
+                        {c.nome} · {rotuloDaEtapa(c.etapa)}
                       </option>
                     ))}
                   </optgroup>

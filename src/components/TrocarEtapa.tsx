@@ -5,6 +5,7 @@ import { ChevronDown } from "lucide-react";
 import MenuDeEtapa, { type PassoDoMenu } from "@/components/MenuDeEtapa";
 import { moverLeadDeEtapa } from "@/lib/acoes/funil";
 import { ETAPA_GANHA, type EtapaFunil } from "@/data/leads";
+import { rotuloDaEtapa } from "@/data/etapasVisuais";
 import type { DadosDaMovimentacao } from "@/components/ProvedorLeads";
 
 /**
@@ -95,7 +96,7 @@ export default function TrocarEtapa({
         title="Trocar a etapa deste lead no Funil"
         className="inline-flex h-9 items-center gap-1 rounded-full bg-herval-verde/15 px-3.5 text-xs font-bold text-herval-preto transition-colors hover:bg-herval-verde/25 disabled:opacity-60"
       >
-        {gravando ? "Movendo..." : etapa}
+        {gravando ? "Movendo..." : rotuloDaEtapa(etapa)}
         <ChevronDown className="h-3.5 w-3.5" />
       </button>
 

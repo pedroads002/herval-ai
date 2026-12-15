@@ -16,7 +16,12 @@ import MenuDeEtapa, { type PassoDoMenu } from "@/components/MenuDeEtapa";
 import VendasDoLead from "@/components/VendasDoLead";
 import type { DadosDaMovimentacao } from "@/components/ProvedorLeads";
 import { moverLeadDeEtapa } from "@/lib/acoes/funil";
-import { ETAPA_GANHA, etapasFunil, type EtapaFunil } from "@/data/leads";
+import { ETAPA_GANHA, type EtapaFunil } from "@/data/leads";
+import {
+  etapasVisuais,
+  etapaVisualDe,
+  passoDoFollowUp,
+} from "@/data/etapasVisuais";
 import { formatarReais } from "@/lib/dados/linhaDeVenda";
 // Do módulo puro, e não de `dados/funil.ts`: aquele importa o cliente de
 // servidor do Supabase, e nada disso tem o que fazer no pacote do navegador.
@@ -121,9 +126,11 @@ export default function PainelFunil({
 
   const colunas = useMemo(
     () =>
-      etapasFunil.map((etapa) => ({
+      // As 10 colunas da tela: F1 a F7 aparecem juntas em "Follow-Up". O lead
+      // continua com a etapa real (F1 a F7) e o card mostra o passo.
+      etapasVisuais.map((etapa) => ({
         etapa,
-        cards: visiveis.filter((lead) => lead.etapa === etapa),
+        cards: visiveis.filter((lead) => etapaVisualDe(lead.etapa) === etapa),
       })),
     [visiveis],
   );
@@ -251,7 +258,7 @@ export default function PainelFunil({
         </span>{" "}
         {visiveis.length === 1 ? "lead exibido" : "leads exibidos"} de{" "}
         <span className="font-extrabold text-herval-preto">{leads.length}</span>{" "}
-        na base · {etapasFunil.length} etapas. É normal etapa ficar vazia.
+        na base · {etapasVisuais.length} etapas. É normal etapa ficar vazia.
       </p>
 
       {/*
@@ -387,6 +394,14 @@ function Cartao({
           <span className="inline-flex items-center gap-1 rounded-full border border-black/15 px-2.5 py-1 text-[11px] font-bold text-black/65">
             <Building2 className="h-3 w-3" />
             {lead.cliente}
+          </span>
+        )}
+        {passoDoFollowUp(lead.etapa) !== null && (
+          <span
+            title="Passo da régua de follow-up em que este lead está"
+            className="rounded-full bg-herval-preto px-2.5 py-1 text-[11px] font-extrabold text-herval-branco"
+          >
+            {lead.etapa}
           </span>
         )}
         {lead.origem && (

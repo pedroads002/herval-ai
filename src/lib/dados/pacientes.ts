@@ -20,9 +20,13 @@ import {
   PAPEIS,
   type Autorizacao,
 } from "@/lib/autorizacao";
-import { ETAPA_SEM_LEAD, type EtapaFunil } from "@/data/leads";
+import { ETAPA_SEM_LEAD } from "@/data/leads";
 import {
-  etapaDaLista,
+  etapasDoBancoDe,
+  etapaVisualDaLista,
+  type EtapaVisual,
+} from "@/data/etapasVisuais";
+import {
   limparBusca,
   PACIENTES_POR_PAGINA,
   type OpcaoSimples,
@@ -33,7 +37,8 @@ import { LISTA_DE_CLIENTES_DE_TESTE } from "@/lib/clientesDeTeste";
 export type FiltrosDePacientes = {
   /** Só a Herval escolhe. Para cliente, é sempre a própria clínica. */
   clienteId: number | null;
-  etapa: EtapaFunil | null;
+  /** A etapa como a tela mostra: "Follow-Up" cobre F1 a F7. */
+  etapa: EtapaVisual | null;
   busca: string;
   pagina: number;
 };
@@ -110,7 +115,7 @@ export function lerFiltros(
         // colaborador_crc o filtro é necessário mesmo com RLS — vinculado a
         // mais de uma clínica, ele veria as duas misturadas sem isto.
         : operacaoAtivaDoUsuario(autorizacao),
-    etapa: etapaDaLista(texto("etapa")),
+    etapa: etapaVisualDaLista(texto("etapa")),
     busca: limparBusca(texto("busca")),
     pagina: Number.isInteger(pagina) && pagina > 0 ? pagina : 1,
   };
@@ -149,7 +154,8 @@ export async function carregarPacientes(
       count: "exact",
     });
   if (clienteId !== null) lista = lista.eq("clinica_id", clienteId);
-  if (etapa !== null) lista = lista.eq("etapa", etapa);
+  // "Follow-Up" na tela é F1 a F7 no banco; as outras etapas são uma só.
+  if (etapa !== null) lista = lista.in("etapa", etapasDoBancoDe(etapa));
   const filtroDeBusca = montarFiltroDeBusca(busca);
   if (filtroDeBusca) lista = lista.or(filtroDeBusca);
 
