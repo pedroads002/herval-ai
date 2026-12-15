@@ -10,7 +10,7 @@ _Última atualização: 2026-12-15 (**Proteção da agenda, etapa 2 de 4: portei
 
 **Testado:** dentro de uma transação desfeita, em clínica de teste (28, com regra temporária), o gatilho registrou exatamente os 3 horários inválidos (sábado 10h = `dia_sem_atendimento`, terça 12h30 = `intervalo`, sexta 17h30 = `fora_do_horario`) e deixou passar o válido (terça 10h). Depois: 0 registros, 0 leads de teste, clínica 28 sem regra, 71 agendamentos da clínica 39 intactos, 1 gatilho ativo.
 
-**Decisões do dono nesta etapa:** o alerta do detector vai **só para a fila de tarefas da CRC** (sem WhatsApp); consultas **90 e 91 marcadas como "Cancelada"** por SQL, sem mensagem às pacientes (Google já estava limpo); as tarefas #607 e #608 seguem "Pendente" na fila (a decidir se serão concluídas).
+**Decisões do dono nesta etapa:** o alerta do detector vai **só para a fila de tarefas da CRC** (sem WhatsApp); consultas **90 e 91 marcadas como "Cancelada"** por SQL, sem mensagem às pacientes (Google já estava limpo); as tarefas #607 (Angela) e #608 (Marih) foram marcadas como "Concluída" na fila da CRC a pedido do dono (só esses dois registros; o detector não recria o alerta).
 
 **Próximo:** deixar o modo sombra rodando 48h e ler o registro (`select motivo, count(*) from agenda_violacoes_sombra group by motivo`). Etapa 3: Helô e painel passam a usar a mesma função (hoje `marcarConsulta` não confere dia fechado nem almoço). Etapa 4: o gatilho passa a recusar, só depois de teste de regressão com os casos antigos (consultas 21, 22, 27, 32 e as de 24/12) e as consultas válidas atuais. Cada etapa depende de aprovação do dono.
 
