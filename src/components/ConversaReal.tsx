@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import ModelosDoChat from "@/components/ModelosDoChat";
 import {
   ArrowLeft,
   Bot,
@@ -247,6 +248,7 @@ export default function ConversaReal({
   const [enviando, setEnviando] = useState(false);
   const [salvandoNota, setSalvandoNota] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [avisoDeEnvio, setAvisoDeEnvio] = useState<string | null>(null);
   const [avisoDaNota, setAvisoDaNota] = useState<string | null>(null);
 
   const botaoTarefaRef = useRef<HTMLButtonElement>(null);
@@ -419,6 +421,7 @@ export default function ConversaReal({
 
     setEnviando(true);
     setAviso(null);
+    setAvisoDeEnvio(null);
 
     try {
       let midia: { tipo: FormatoDeMidia; base64: string } | null = null;
@@ -1095,6 +1098,12 @@ export default function ConversaReal({
             </p>
           )}
 
+          {avisoDeEnvio && (
+            <p className="mx-4 rounded-controle bg-herval-verde/15 px-3 py-2 text-xs font-medium text-herval-preto">
+              {avisoDeEnvio}
+            </p>
+          )}
+
           {!envioConfigurado && (
             <p className="mx-4 mt-2 rounded-controle bg-black/[0.05] px-3 py-2 text-xs font-medium text-black/65">
               O envio ainda não está ligado neste ambiente. Dá para ler a
@@ -1150,6 +1159,20 @@ export default function ConversaReal({
                   className="hidden"
                 />
               </label>
+
+              {/* Modelos: templates ativos da clínica, escolhidos e enviados de uma vez. */}
+              <ModelosDoChat
+                leadId={lead.id}
+                desabilitado={!envioConfigurado || enviando || gravando}
+                aoEnviar={(texto) => {
+                  setAviso(null);
+                  setAvisoDeEnvio(texto);
+                }}
+                aoFalhar={(texto) => {
+                  setAvisoDeEnvio(null);
+                  setAviso(texto);
+                }}
+              />
 
               {/*
                 Gravar nota de voz. Um clique começa, outro termina — e não

@@ -40,6 +40,7 @@ type LinhaDeCategoria = {
   chave: string;
   nome_exibicao: string;
   ordem: number;
+  sistema: boolean;
 };
 
 type LinhaDeTemplate = {
@@ -134,7 +135,7 @@ export async function carregarTemplates(
     // entre duas aberturas da tela.
     supabase
       .from("template_categorias")
-      .select("id, chave, nome_exibicao, ordem")
+      .select("id, chave, nome_exibicao, ordem, sistema")
       .eq("ativa", true)
       .order("ordem", { ascending: true })
       .order("id", { ascending: true })
@@ -157,6 +158,7 @@ export async function carregarTemplates(
     chave: linha.chave,
     nomeExibicao: linha.nome_exibicao,
     ordem: linha.ordem,
+    sistema: linha.sistema,
   }));
 
   if (clinicaId === null) {
