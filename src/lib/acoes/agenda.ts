@@ -30,6 +30,7 @@ import {
 } from "@/lib/acoes/consultaDoFormulario";
 import { carregarAutorizacao, ehHervalAdmin } from "@/lib/autorizacao";
 import { conferirExpediente } from "@/lib/acoes/expedienteDaConsulta";
+import { conferirRegraDaAgenda } from "@/lib/acoes/regraDaAgenda";
 import {
   ETAPA_AGENDADO,
   ETAPA_COMPARECEU,
@@ -249,6 +250,11 @@ export async function marcarConsulta(
 
   const impedimento = await conferirCombinacao(sessao.supabase, dados);
   if (impedimento !== null) return recusar(impedimento);
+
+  // Régua única da clínica (dias, expediente, almoço, dia fechado no Google):
+  // a mesma que a Helô e o detector usam. Vem antes de qualquer gravação.
+  const foraDaRegra = await conferirRegraDaAgenda(sessao.supabase, dados);
+  if (foraDaRegra !== null) return recusar(foraDaRegra);
 
   const erroAoRenomear = await renomearLeadSeMudou(
     sessao.supabase,
