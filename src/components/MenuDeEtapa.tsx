@@ -3,11 +3,15 @@
 import { ArrowRight } from "lucide-react";
 import {
   ETAPA_PERDIDA,
-  etapasFunil,
   motivosDePerda,
   type EtapaFunil,
   type MotivoPerda,
 } from "@/data/leads";
+import {
+  etapaParaGravar,
+  etapasVisuais,
+  etapaVisualDe,
+} from "@/data/etapasVisuais";
 import type { DadosDaMovimentacao } from "@/components/ProvedorLeads";
 
 /**
@@ -61,11 +65,14 @@ export default function MenuDeEtapa({
   return (
     <ListaDeOpcoes
       titulo="Mover para"
-      opcoes={etapasFunil.filter((destino) => destino !== etapaAtual)}
+      // Sem a etapa em que o lead já está: quem está em F3 não vê "Follow-Up"
+      // (escolher voltaria para o F1 sem querer).
+      opcoes={etapasVisuais.filter((destino) => destino !== etapaVisualDe(etapaAtual))}
       aoEscolher={(destino) => {
         // Venda Perdida cobra o motivo antes de aceitar o movimento.
         if (destino === ETAPA_PERDIDA) return aoPedirPasso("motivo");
-        aoMover(destino as EtapaFunil);
+        // "Follow-Up" grava F1, o começo da régua.
+        aoMover(etapaParaGravar(destino));
       }}
     />
   );

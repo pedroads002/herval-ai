@@ -31,12 +31,12 @@ import {
   type PacienteDaLista,
   type PreviaDaImportacao,
 } from "@/lib/dados/linhaDePaciente";
+import { ETAPA_GANHA, ETAPA_PERDIDA, motivosDePerda } from "@/data/leads";
 import {
-  ETAPA_GANHA,
-  ETAPA_PERDIDA,
-  etapasFunil,
-  motivosDePerda,
-} from "@/data/leads";
+  etapaParaGravar,
+  etapasVisuais,
+  rotuloDaEtapa,
+} from "@/data/etapasVisuais";
 import { apoioDoMotivo } from "@/components/MenuDeEtapa";
 
 /**
@@ -463,10 +463,11 @@ export function ModalEtapaEmLote({
         </span>
         <select className={campo} value={etapa} onChange={(e) => setEtapa(e.target.value)}>
           <option value="">Escolha a etapa</option>
-          {etapasFunil
+          {/* "Follow-Up" grava F1, o começo da régua. */}
+          {etapasVisuais
             .filter((opcao) => opcao !== ETAPA_GANHA)
             .map((opcao) => (
-              <option key={opcao} value={opcao}>
+              <option key={opcao} value={etapaParaGravar(opcao)}>
                 {opcao}
               </option>
             ))}
@@ -705,7 +706,7 @@ export function ModalImportar({
                     key={etapa}
                     className="rounded-full bg-herval-branco px-2.5 py-1 font-bold text-black/65"
                   >
-                    {etapa}: {quantos}
+                    {rotuloDaEtapa(etapa)}: {quantos}
                   </li>
                 ))}
               </ul>
@@ -860,7 +861,7 @@ export function ModalDuplicados({
                       {p.nome}
                     </p>
                     <p className="text-xs font-medium text-black/50">
-                      {formatarTelefone(p.telefone)} · {p.etapa} · chegou em{" "}
+                      {formatarTelefone(p.telefone)} · {rotuloDaEtapa(p.etapa)} · chegou em{" "}
                       {formatarDataCurta(p.criadoEm)}
                       {mostrarCliente && p.cliente ? ` · ${p.cliente}` : ""}
                     </p>

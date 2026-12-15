@@ -180,7 +180,7 @@ function EtapaCartao({
     <div className="overflow-hidden rounded-card border border-black/10 bg-herval-branco shadow-card">
       <div className="flex items-center justify-between border-b border-black/10 bg-black/[0.03] px-6 py-4">
         <h2 className="text-sm font-extrabold tracking-tight text-herval-preto">
-          Etapa {etapa}
+          Follow-Up · {etapa}
         </h2>
         <span className="text-xs font-medium text-black/45">
           {mensagens.length} {mensagens.length === 1 ? "mensagem" : "mensagens"}

@@ -19,7 +19,12 @@ import {
   filtrosDeSituacao,
   type FiltroDeSituacao,
 } from "@/lib/filtros";
-import { etapasFunil, type EtapaFunil } from "@/data/leads";
+import {
+  etapasVisuais,
+  etapaVisualDe,
+  rotuloDaEtapa,
+  type EtapaVisual,
+} from "@/data/etapasVisuais";
 import type {
   ClinicaDoAtendimento,
   LeadEmAtendimento,
@@ -100,7 +105,7 @@ export default function ListaAtendimentos({
   const [clinicaId, setClinicaId] = useState<number | "todas">("todas");
 
   /** Etapa do Funil: soma-se aos outros filtros, como o cliente. */
-  const [etapa, setEtapa] = useState<EtapaFunil | "todas">("todas");
+  const [etapa, setEtapa] = useState<EtapaVisual | "todas">("todas");
 
   // A conversa inteira é varrida uma vez, e não uma vez por linha da lista.
   const porLead = useMemo(() => indexarMensagens(mensagens), [mensagens]);
@@ -172,7 +177,7 @@ export default function ListaAtendimentos({
       const { lead } = conversa;
       if (soPausadas && !lead.iaPausada) return false;
       if (clinicaId !== "todas" && lead.clinicaId !== clinicaId) return false;
-      if (etapa !== "todas" && lead.etapa !== etapa) return false;
+      if (etapa !== "todas" && etapaVisualDe(lead.etapa) !== etapa) return false;
       const filtravel = { ...lead, clinica: lead.nomeDaClinica };
       if (!combinaComBusca(filtravel, termo)) return false;
       // Nesta tela, "Em Atendimento" e "Aguardando Resposta" são sobre quem
@@ -284,12 +289,12 @@ export default function ListaAtendimentos({
         <div className="relative shrink-0">
           <select
             value={etapa}
-            onChange={(e) => setEtapa(e.target.value as EtapaFunil | "todas")}
+            onChange={(e) => setEtapa(e.target.value as EtapaVisual | "todas")}
             aria-label="Filtrar por etapa do funil"
             className="w-full rounded-full border border-black/15 bg-herval-branco py-3 pl-5 pr-5 text-sm font-bold text-herval-preto outline-none transition-colors focus:border-herval-verde focus:ring-4 focus:ring-herval-verde/20 sm:w-auto"
           >
             <option value="todas">Todas as etapas</option>
-            {etapasFunil.map((e) => (
+            {etapasVisuais.map((e) => (
               <option key={e} value={e}>
                 {e}
               </option>
@@ -482,7 +487,7 @@ function LinhaDaConversa({ conversa }: { conversa: Conversa }) {
             )}
 
             <span className="rounded-full bg-herval-verde/15 px-2.5 py-1 text-[11px] font-bold text-herval-preto">
-              {lead.etapa}
+              {rotuloDaEtapa(lead.etapa)}
             </span>
           </div>
         </div>

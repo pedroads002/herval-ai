@@ -33,7 +33,12 @@ import {
 import type { DadosDaMovimentacao } from "@/components/ProvedorLeads";
 import { moverLeadDeEtapa } from "@/lib/acoes/funil";
 import { exportarPacientes } from "@/lib/acoes/pacientes";
-import { ETAPA_GANHA, etapasFunil, type EtapaFunil } from "@/data/leads";
+import { ETAPA_GANHA, type EtapaFunil } from "@/data/leads";
+import {
+  etapasVisuais,
+  rotuloDaEtapa,
+  type EtapaVisual,
+} from "@/data/etapasVisuais";
 import { formatarReais } from "@/lib/dados/linhaDeVenda";
 import {
   formatarTelefone,
@@ -59,7 +64,7 @@ import {
 
 type Filtros = {
   clienteId: number | null;
-  etapa: EtapaFunil | null;
+  etapa: EtapaVisual | null;
   busca: string;
   pagina: number;
 };
@@ -382,12 +387,12 @@ export default function PainelPacientes({
           aria-label="Filtrar por etapa do funil"
           value={filtros.etapa ?? ""}
           onChange={(e) =>
-            navegar({ etapa: e.target.value === "" ? null : (e.target.value as EtapaFunil) })
+            navegar({ etapa: e.target.value === "" ? null : (e.target.value as EtapaVisual) })
           }
           className="rounded-full border border-black/15 bg-herval-branco px-4 py-2.5 text-sm font-bold text-herval-preto outline-none focus:border-herval-verde focus:ring-4 focus:ring-herval-verde/20"
         >
           <option value="">Todas as etapas</option>
-          {etapasFunil.map((etapa) => (
+          {etapasVisuais.map((etapa) => (
             <option key={etapa} value={etapa}>
               {etapa}
             </option>
@@ -695,7 +700,7 @@ function LinhaDoPaciente({
         <p className="truncate text-sm font-bold text-herval-preto">{paciente.nome}</p>
         <p className="truncate text-xs font-medium text-black/45">
           <span className="sm:hidden">{telefone} · </span>
-          <span className="md:hidden">{paciente.etapa}</span>
+          <span className="md:hidden">{rotuloDaEtapa(paciente.etapa)}</span>
           {mostrarCliente && paciente.cliente && (
             <span className="hidden md:inline">{paciente.cliente}</span>
           )}
@@ -708,7 +713,7 @@ function LinhaDoPaciente({
 
       <span className="hidden w-44 shrink-0 md:block">
         <span className="inline-flex max-w-full truncate rounded-full bg-herval-verde/15 px-2.5 py-1 text-xs font-bold text-herval-preto">
-          {paciente.etapa}
+          {rotuloDaEtapa(paciente.etapa)}
         </span>
       </span>
 
@@ -745,7 +750,7 @@ function LinhaDoPaciente({
                 <ItemDoMenu
                   icone={<Layers className="h-4 w-4" />}
                   rotulo="Alterar etapa"
-                  apoio={`Agora em ${paciente.etapa}`}
+                  apoio={`Agora em ${rotuloDaEtapa(paciente.etapa)}`}
                   aoClicar={() => setPasso("etapa")}
                 />
                 <Link

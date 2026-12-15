@@ -11,6 +11,7 @@ import {
 import type { Ligacao } from "@/data/ligacoes";
 import { tentativasPorCanal } from "@/data/ligacoes";
 import type { MudancaDeEtapa } from "@/data/historicoEtapas";
+import { rotuloDaEtapa } from "@/data/etapasVisuais";
 import { conveniosQueCobrem, type Clinica } from "@/data/clinicas";
 import { especialidadePorId } from "@/data/especialidades";
 import { diasAteAData, inicioDoDia, somarDias } from "@/data/agenda";
@@ -751,13 +752,13 @@ export function AbaLog({ mudancas }: { mudancas: MudancaDeEtapa[] }) {
           </div>
           <p className="mt-1 text-xs text-black/70">
             {mudanca.etapaAnterior === null ? (
-              <>Entrou na base em {mudanca.etapaNova}</>
+              <>Entrou na base em {rotuloDaEtapa(mudanca.etapaNova)}</>
             ) : (
               <>
-                {mudanca.etapaAnterior}{" "}
+                {rotuloDaEtapa(mudanca.etapaAnterior)}{" "}
                 <ArrowRight className="inline h-3 w-3 text-black/35" />{" "}
                 <span className="font-bold text-herval-preto">
-                  {mudanca.etapaNova}
+                  {rotuloDaEtapa(mudanca.etapaNova)}
                 </span>
               </>
             )}
