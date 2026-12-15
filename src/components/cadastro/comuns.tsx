@@ -997,22 +997,29 @@ export function Cartao({
 export function Aviso({ estado }: { estado: ResultadoDoCadastro }) {
   if (estado.mensagem === "") return null;
 
+  // Recusa é um quadro de largura total, em linha própria: a mensagem pode ser
+  // longa (a da agenda tem duas frases) e numa pílula ao lado dos botões ela
+  // espremia numa coluna estreita e vazava do cartão. Mesmo estilo do aviso de
+  // impedimento do formulário da Agenda. Sucesso continua uma pílula curta.
+  if (!estado.ok) {
+    return (
+      <span
+        role="alert"
+        className="flex w-full basis-full items-start gap-2 rounded-controle border border-herval-vermelho/30 bg-herval-vermelho/5 px-4 py-3 text-xs font-bold leading-snug text-herval-vermelho"
+      >
+        <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" />
+        <span className="min-w-0 break-words">{estado.mensagem}</span>
+      </span>
+    );
+  }
+
   return (
     <span
       role="status"
-      className={[
-        "inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold",
-        estado.ok
-          ? "bg-herval-verde/15 text-herval-preto"
-          : "border border-herval-vermelho/40 text-herval-preto",
-      ].join(" ")}
+      className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-herval-verde/15 px-3.5 py-2 text-xs font-bold text-herval-preto"
     >
-      {estado.ok ? (
-        <Check className="h-3.5 w-3.5" />
-      ) : (
-        <AlertCircle className="h-3.5 w-3.5" />
-      )}
-      {estado.mensagem}
+      <Check className="h-3.5 w-3.5 shrink-0" />
+      <span className="min-w-0 break-words">{estado.mensagem}</span>
     </span>
   );
 }
