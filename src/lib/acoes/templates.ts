@@ -357,17 +357,29 @@ export async function ativarTemplate(
     sem vínculo, e por isso ele insere antes de apagar; aqui o índice obriga a
     ordem contrária.
   */
-  const { error: erroAoDesligar } = await sessao.supabase
-    .from("templates")
-    .update({ ativo: false, atualizado_em: new Date().toISOString() })
-    .eq("clinica_id", template.clinica_id)
-    .eq("categoria_id", template.categoria_id)
-    .eq("ativo", true);
+  // Categoria nova (não é do sistema): vários ativos ao mesmo tempo, então
+  // ativar um não desliga os outros. Na dúvida (erro de leitura), segue como do
+  // sistema, que é o caminho mais restritivo.
+  const { data: categoriaDoTemplate } = await sessao.supabase
+    .from("template_categorias")
+    .select("sistema")
+    .eq("id", template.categoria_id)
+    .maybeSingle();
+  const categoriaDoSistema = categoriaDoTemplate?.sistema !== false;
 
-  if (erroAoDesligar) {
-    return recusar(
-      `Não deu para desligar o template anterior: ${erroAoDesligar.message}`,
-    );
+  if (categoriaDoSistema) {
+    const { error: erroAoDesligar } = await sessao.supabase
+      .from("templates")
+      .update({ ativo: false, atualizado_em: new Date().toISOString() })
+      .eq("clinica_id", template.clinica_id)
+      .eq("categoria_id", template.categoria_id)
+      .eq("ativo", true);
+
+    if (erroAoDesligar) {
+      return recusar(
+        `Não deu para desligar o template anterior: ${erroAoDesligar.message}`,
+      );
+    }
   }
 
   const { error: erroAoLigar } = await sessao.supabase
@@ -383,7 +395,218 @@ export async function ativarTemplate(
   }
 
   revalidatePath("/templates-whatsapp");
-  return aceitar("Template ativado. É este que a Helô passa a enviar.");
+  return aceitar(
+    categoriaDoSistema
+      ? "Template ativado. É este que a Helô passa a enviar."
+      : "Template ativado. Ele já aparece em Modelos, no chat.",
+  );
+}
+
+/**
+ * Desliga um template de categoria NOVA. Nas categorias do sistema não existe
+ * "desligar": a Helô precisa de um ativo, então a troca é ativar outro.
+ */
+export async function desativarTemplate(
+  _anterior: ResultadoDoCadastro,
+  formData: FormData,
+): Promise<ResultadoDoCadastro> {
+  const sessao = await exigirAdmin();
+  if ("erro" in sessao) return recusar(sessao.erro);
+
+  const id = numero(formData, "id");
+  if (id === null) return recusar("Não deu para saber qual template desativar.");
+
+  const { data: template, error: erroDaLeitura } = await sessao.supabase
+    .from("templates")
+    .select("id, categoria_id, ativo")
+    .eq("id", id)
+    .maybeSingle();
+  if (erroDaLeitura) {
+    return recusar(`Não deu para ler o template: ${erroDaLeitura.message}`);
+  }
+  if (!template) return recusar("Este template não existe mais.");
+  if (!template.ativo) return aceitar("Este template já está desativado.");
+
+  const { data: categoria } = await sessao.supabase
+    .from("template_categorias")
+    .select("sistema")
+    .eq("id", template.categoria_id)
+    .maybeSingle();
+  if (!categoria || categoria.sistema) {
+    return recusar(
+      "Esta categoria é usada pela Helô e precisa de um template ativo. Para trocar, ative outro.",
+    );
+  }
+
+  const { error } = await sessao.supabase
+    .from("templates")
+    .update({ ativo: false, atualizado_em: new Date().toISOString() })
+    .eq("id", id);
+  if (error) return recusar(`Não deu para desativar: ${error.message}`);
+
+  revalidatePath("/templates-whatsapp");
+  return aceitar("Template desativado. Ele sai da lista de Modelos do chat.");
+}
+
+// ---------------------------------------------------------------------------
+// Categorias novas (as 6 do sistema não se criam, renomeiam nem excluem aqui)
+// ---------------------------------------------------------------------------
+
+const LIMITE_NOME_DA_CATEGORIA = 80;
+
+/** "Pós-consulta (7 dias)" vira "pos_consulta_7_dias". */
+function chaveDoNome(nome: string): string {
+  return nome
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 50);
+}
+
+function nomeDaCategoria(formData: FormData): { erro: string } | { nome: string } {
+  const nome = String(formData.get("nome") ?? "").trim();
+  if (nome === "") return { erro: "Dê um nome à categoria." };
+  if (nome.length > LIMITE_NOME_DA_CATEGORIA) {
+    return { erro: `O nome passou de ${LIMITE_NOME_DA_CATEGORIA} caracteres.` };
+  }
+  if (chaveDoNome(nome) === "") {
+    return { erro: "Use letras ou números no nome da categoria." };
+  }
+  return { nome };
+}
+
+export async function criarCategoria(
+  _anterior: ResultadoDoCadastro,
+  formData: FormData,
+): Promise<ResultadoDoCadastro> {
+  const sessao = await exigirAdmin();
+  if ("erro" in sessao) return recusar(sessao.erro);
+
+  const lido = nomeDaCategoria(formData);
+  if ("erro" in lido) return recusar(lido.erro);
+
+  // As chaves novas levam o prefixo `modelo_`: nunca colidem com as do sistema,
+  // que o n8n procura pelo nome exato.
+  const base = `modelo_${chaveDoNome(lido.nome)}`;
+
+  const { data: existentes, error: erroDaLeitura } = await sessao.supabase
+    .from("template_categorias")
+    .select("chave, nome_exibicao, ordem");
+  if (erroDaLeitura) {
+    return recusar(`Não deu para ler as categorias: ${erroDaLeitura.message}`);
+  }
+
+  const lista = existentes ?? [];
+  if (
+    lista.some(
+      (c) => c.nome_exibicao.trim().toLowerCase() === lido.nome.toLowerCase(),
+    )
+  ) {
+    return recusar("Já existe uma categoria com esse nome.");
+  }
+
+  const chaves = new Set(lista.map((c) => c.chave));
+  let chave = base;
+  for (let n = 2; chaves.has(chave); n += 1) chave = `${base}_${n}`;
+
+  const proximaOrdem = lista.reduce((m, c) => Math.max(m, c.ordem), 0) + 1;
+
+  const { error } = await sessao.supabase.from("template_categorias").insert({
+    chave,
+    nome_exibicao: lido.nome,
+    ordem: proximaOrdem,
+    ativa: true,
+    sistema: false,
+  });
+  if (error) return recusar(`Não deu para criar a categoria: ${error.message}`);
+
+  revalidatePath("/templates-whatsapp");
+  return aceitar(
+    "Categoria criada. Crie os templates dela em cada cliente e ative: eles aparecem em Modelos, no chat.",
+  );
+}
+
+/** Lê a categoria e confere que não é do sistema. */
+async function categoriaNova(
+  supabase: ClienteDoServidor,
+  formData: FormData,
+): Promise<{ erro: string } | { id: number }> {
+  const id = numero(formData, "id");
+  if (id === null) return { erro: "Não deu para saber qual categoria." };
+
+  const { data, error } = await supabase
+    .from("template_categorias")
+    .select("id, sistema")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) return { erro: `Não deu para ler a categoria: ${error.message}` };
+  if (!data) return { erro: "Esta categoria não existe mais." };
+  if (data.sistema) {
+    return {
+      erro: "Esta categoria é usada pela Helô e não pode ser alterada por aqui.",
+    };
+  }
+  return { id: data.id };
+}
+
+export async function renomearCategoria(
+  _anterior: ResultadoDoCadastro,
+  formData: FormData,
+): Promise<ResultadoDoCadastro> {
+  const sessao = await exigirAdmin();
+  if ("erro" in sessao) return recusar(sessao.erro);
+
+  const alvo = await categoriaNova(sessao.supabase, formData);
+  if ("erro" in alvo) return recusar(alvo.erro);
+
+  const lido = nomeDaCategoria(formData);
+  if ("erro" in lido) return recusar(lido.erro);
+
+  // A `chave` não muda: é ela que identifica a categoria para quem a usa.
+  const { error } = await sessao.supabase
+    .from("template_categorias")
+    .update({ nome_exibicao: lido.nome })
+    .eq("id", alvo.id);
+  if (error) return recusar(`Não deu para renomear: ${error.message}`);
+
+  revalidatePath("/templates-whatsapp");
+  return aceitar("Categoria renomeada.");
+}
+
+/** Só categoria nova e sem nenhum template (de nenhum cliente). */
+export async function excluirCategoria(
+  _anterior: ResultadoDoCadastro,
+  formData: FormData,
+): Promise<ResultadoDoCadastro> {
+  const sessao = await exigirAdmin();
+  if ("erro" in sessao) return recusar(sessao.erro);
+
+  const alvo = await categoriaNova(sessao.supabase, formData);
+  if ("erro" in alvo) return recusar(alvo.erro);
+
+  const { count, error: erroDaContagem } = await sessao.supabase
+    .from("templates")
+    .select("id", { count: "exact", head: true })
+    .eq("categoria_id", alvo.id);
+  if (erroDaContagem) {
+    return recusar(`Não deu para conferir os templates: ${erroDaContagem.message}`);
+  }
+  if ((count ?? 0) > 0) {
+    return recusar(
+      "Esta categoria ainda tem templates (de algum cliente). Exclua os templates antes, ou apenas desligue a categoria.",
+    );
+  }
+
+  const { error } = await sessao.supabase
+    .from("template_categorias")
+    .delete()
+    .eq("id", alvo.id);
+  if (error) return recusar(`Não deu para excluir a categoria: ${error.message}`);
+
+  revalidatePath("/templates-whatsapp");
+  return aceitar("Categoria excluída.");
 }
 
 export async function excluirTemplate(
@@ -408,7 +631,7 @@ export async function excluirTemplate(
   if (!template) return recusar("Este template não existe mais.");
   if (template.ativo) {
     return recusar(
-      "Este é o template ativo da categoria. Ative outro antes de excluir este.",
+      "Este template está ativo. Desative-o (ou, nas categorias da Helô, ative outro) antes de excluir.",
     );
   }
 

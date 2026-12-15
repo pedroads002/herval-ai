@@ -111,6 +111,12 @@ export type CategoriaDeTemplate = {
   chave: string;
   nomeExibicao: string;
   ordem: number;
+  /**
+   * `true` nas categorias de sempre, que a Helô lê pela `chave`: só UM template
+   * ativo por cliente. `false` nas que a Herval cria pela tela: ali "ativo" é
+   * "disponível no chat" e pode haver vários ao mesmo tempo.
+   */
+  sistema: boolean;
 };
 
 const PREFIXO_DE_AGENDAMENTO = "agendamento_";

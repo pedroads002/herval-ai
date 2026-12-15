@@ -36,11 +36,15 @@ import {
 import {
   adicionarMensagem,
   ativarTemplate,
+  criarCategoria,
   criarTemplate,
+  desativarTemplate,
   editarMensagem,
+  excluirCategoria,
   excluirTemplate,
   moverMensagem,
   removerMensagem,
+  renomearCategoria,
 } from "@/lib/acoes/templates";
 import { RESULTADO_INICIAL } from "@/lib/acoes/resultadoDoCadastro";
 
@@ -125,10 +129,13 @@ export default function GerenciadorTemplates({
 
   if (clinicaId === null) {
     return (
-      <p className="rounded-controle border border-dashed border-black/20 bg-black/[0.03] px-5 py-4 text-sm font-medium text-black/60">
-        Escolha um cliente acima para ver e editar os templates dele. Cada
-        cliente tem os seus: é o texto que a Helô manda em nome dele.
-      </p>
+      <div className="space-y-6">
+        <NovaCategoria />
+        <p className="rounded-controle border border-dashed border-black/20 bg-black/[0.03] px-5 py-4 text-sm font-medium text-black/60">
+          Escolha um cliente acima para ver e editar os templates dele. Cada
+          cliente tem os seus: é o texto que a Helô manda em nome dele.
+        </p>
+      </div>
     );
   }
 
@@ -152,6 +159,7 @@ export default function GerenciadorTemplates({
 
   return (
     <div className="space-y-8">
+      <NovaCategoria />
       {categorias.map((categoria, indice) => {
         if (ehDeAgendamento(categoria)) {
           if (indice !== primeiraDeAgendamento) return null;
@@ -195,6 +203,98 @@ export default function GerenciadorTemplates({
   );
 }
 
+/**
+ * Cria uma categoria nova de template (tipo de mensagem além das 6 da Helô).
+ * Ela vale para todos os clientes; os templates dela são de cada cliente. Em
+ * categoria nova pode haver vários templates ativos: ativo é "disponível em
+ * Modelos, no chat".
+ */
+function NovaCategoria() {
+  const router = useRouter();
+  const [pendente, iniciarTransicao] = useTransition();
+  const [aberto, setAberto] = useState(false);
+  const [nome, setNome] = useState("");
+  const [erro, setErro] = useState("");
+
+  function criar() {
+    if (nome.trim() === "") {
+      setErro("Dê um nome à categoria.");
+      return;
+    }
+    const formData = new FormData();
+    formData.set("nome", nome.trim());
+
+    iniciarTransicao(async () => {
+      const resultado = await criarCategoria(RESULTADO_INICIAL, formData);
+      router.refresh();
+      if (!resultado.ok) {
+        setErro(resultado.mensagem);
+        return;
+      }
+      setNome("");
+      setErro("");
+      setAberto(false);
+    });
+  }
+
+  if (!aberto) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAberto(true)}
+        className={`${botaoLinha} hover:border-herval-verde hover:bg-herval-verde/10 hover:text-herval-preto`}
+      >
+        <Plus className="h-3.5 w-3.5" />
+        Nova categoria de template
+      </button>
+    );
+  }
+
+  return (
+    <div className="space-y-3 rounded-card border border-black/10 bg-herval-branco px-6 py-5 shadow-card">
+      <p className="text-sm font-extrabold tracking-tight text-herval-preto">
+        Nova categoria
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          value={nome}
+          onChange={(e) => setNome(e.target.value)}
+          placeholder='Nome (ex.: "Pós-consulta", "Aniversário")'
+          className={`${campoBase} sm:w-96`}
+        />
+        <button
+          type="button"
+          onClick={criar}
+          disabled={pendente}
+          className={botaoVerde}
+        >
+          <Plus className="h-3.5 w-3.5" />
+          {pendente ? "Criando…" : "Criar categoria"}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setAberto(false);
+            setNome("");
+            setErro("");
+          }}
+          disabled={pendente}
+          className={`${botaoLinha} hover:border-herval-preto hover:bg-black/5 hover:text-herval-preto`}
+        >
+          <X className="h-3.5 w-3.5" />
+          Cancelar
+        </button>
+      </div>
+      <p className="text-xs font-medium text-black/45">
+        A categoria vale para todos os clientes. Os templates dela aparecem em
+        Modelos, no chat de quem pode mandar mensagem. A Helô não envia nada
+        dela sozinha: só as 6 categorias de sempre disparam automaticamente.
+      </p>
+      <Erro texto={erro} />
+    </div>
+  );
+}
+
 function CartaoDaCategoria({
   categoria,
   nome,
@@ -210,9 +310,14 @@ function CartaoDaCategoria({
   const [pendente, iniciarTransicao] = useTransition();
   const [criando, setCriando] = useState(false);
   const [novoNome, setNovoNome] = useState("");
+  const [renomeando, setRenomeando] = useState(false);
+  const [nomeDaCategoria, setNomeDaCategoria] = useState(categoria.nomeExibicao);
   const [erro, setErro] = useState("");
 
-  const ativo = templates.find((t) => t.ativo) ?? null;
+  // Categoria do sistema: um ativo (o que a Helô envia). Categoria nova:
+  // quantos ativos houver (todos disponíveis em Modelos, no chat).
+  const ativos = templates.filter((t) => t.ativo);
+  const ativo = ativos[0] ?? null;
   const antigos = templates.filter((t) => !t.ativo);
 
   function criar() {
@@ -241,13 +346,76 @@ function CartaoDaCategoria({
     });
   }
 
+  function renomear() {
+    const formData = new FormData();
+    formData.set("id", String(categoria.id));
+    formData.set("nome", nomeDaCategoria.trim());
+
+    iniciarTransicao(async () => {
+      const resultado = await renomearCategoria(RESULTADO_INICIAL, formData);
+      router.refresh();
+      if (!resultado.ok) {
+        setErro(resultado.mensagem);
+        return;
+      }
+      setErro("");
+      setRenomeando(false);
+    });
+  }
+
+  function excluirDaLista() {
+    const formData = new FormData();
+    formData.set("id", String(categoria.id));
+
+    iniciarTransicao(async () => {
+      const resultado = await excluirCategoria(RESULTADO_INICIAL, formData);
+      router.refresh();
+      setErro(resultado.ok ? "" : resultado.mensagem);
+    });
+  }
+
   return (
     <div className="overflow-hidden rounded-card border border-black/10 bg-herval-branco shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 bg-black/[0.03] px-6 py-4">
         <div>
-          <h3 className="text-sm font-extrabold tracking-tight text-herval-preto">
-            {nome}
-          </h3>
+          {renomeando ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                value={nomeDaCategoria}
+                onChange={(e) => setNomeDaCategoria(e.target.value)}
+                className={`${campoBase} sm:w-72`}
+              />
+              <button
+                type="button"
+                onClick={renomear}
+                disabled={pendente}
+                className={botaoVerde}
+              >
+                {pendente ? "Salvando…" : "Salvar"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRenomeando(false);
+                  setNomeDaCategoria(categoria.nomeExibicao);
+                  setErro("");
+                }}
+                disabled={pendente}
+                className={`${botaoLinha} hover:border-herval-preto hover:bg-black/5 hover:text-herval-preto`}
+              >
+                Cancelar
+              </button>
+            </div>
+          ) : (
+            <h3 className="text-sm font-extrabold tracking-tight text-herval-preto">
+              {nome}
+              {!categoria.sistema && (
+                <span className="ml-2 rounded-full bg-herval-preto px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-herval-branco">
+                  Nova
+                </span>
+              )}
+            </h3>
+          )}
           {/* A chave é o nome que o n8n usa para achar este template. Fica à
               vista porque é por ela que se confere se a tela e o cérebro estão
               falando da mesma coisa. */}
@@ -256,18 +424,63 @@ function CartaoDaCategoria({
           </p>
         </div>
 
-        {ativo === null ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-herval-vermelho/40 px-2.5 py-1 text-[11px] font-bold text-herval-vermelho">
-            <AlertCircle className="h-3 w-3" />
-            Nenhum template ativo: a Helô não tem o que enviar aqui
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-herval-verde px-2.5 py-1 text-[11px] font-bold text-herval-preto">
-            <Check className="h-3 w-3" />
-            No ar: {ativo.nome}
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {categoria.sistema ? (
+            ativo === null ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-herval-vermelho/40 px-2.5 py-1 text-[11px] font-bold text-herval-vermelho">
+                <AlertCircle className="h-3 w-3" />
+                Nenhum template ativo: a Helô não tem o que enviar aqui
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-herval-verde px-2.5 py-1 text-[11px] font-bold text-herval-preto">
+                <Check className="h-3 w-3" />
+                No ar: {ativo.nome}
+              </span>
+            )
+          ) : ativos.length === 0 ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-black/20 px-2.5 py-1 text-[11px] font-bold text-black/55">
+              Nenhum template em Modelos, no chat
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-herval-verde px-2.5 py-1 text-[11px] font-bold text-herval-preto">
+              <Check className="h-3 w-3" />
+              {ativos.length === 1
+                ? "1 template em Modelos, no chat"
+                : `${ativos.length} templates em Modelos, no chat`}
+            </span>
+          )}
+
+          {!categoria.sistema && !renomeando && (
+            <>
+              <button
+                type="button"
+                onClick={() => setRenomeando(true)}
+                disabled={pendente}
+                className={`${botaoLinha} hover:border-herval-verde hover:bg-herval-verde/10 hover:text-herval-preto`}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Renomear
+              </button>
+              <button
+                type="button"
+                onClick={excluirDaLista}
+                disabled={pendente}
+                title="Só exclui categoria sem nenhum template, de nenhum cliente"
+                className={`${botaoLinha} hover:border-herval-preto hover:bg-herval-preto hover:text-herval-branco`}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Excluir categoria
+              </button>
+            </>
+          )}
+        </div>
       </div>
+
+      {erro !== "" && !criando && (
+        <div className="border-b border-black/[0.07] px-6 py-3">
+          <Erro texto={erro} />
+        </div>
+      )}
 
       <div className="divide-y divide-black/[0.07]">
         {templates.length === 0 && (
@@ -279,9 +492,20 @@ function CartaoDaCategoria({
         {/* `key` pelo id para a tela trocar de instância quando o ativo da
             categoria mudar: sem isso, o template novo herdaria o estado do
             anterior (o bloco aberto, o formulário no meio, o erro antigo). */}
-        {ativo && <BlocoDoTemplate key={ativo.id} template={ativo} aberto />}
+        {ativos.map((template) => (
+          <BlocoDoTemplate
+            key={template.id}
+            template={template}
+            categoriaSistema={categoria.sistema}
+            aberto={categoria.sistema}
+          />
+        ))}
         {antigos.map((template) => (
-          <BlocoDoTemplate key={template.id} template={template} />
+          <BlocoDoTemplate
+            key={template.id}
+            template={template}
+            categoriaSistema={categoria.sistema}
+          />
         ))}
       </div>
 
@@ -319,8 +543,9 @@ function CartaoDaCategoria({
               </button>
             </div>
             <p className="text-xs font-medium text-black/45">
-              Ele nasce desligado. Escreva as mensagens e depois ative — ativar
-              um desliga o que estava no ar nesta categoria.
+              {categoria.sistema
+                ? "Ele nasce desligado. Escreva as mensagens e depois ative — ativar um desliga o que estava no ar nesta categoria."
+                : "Ele nasce desligado. Escreva as mensagens e depois ative: pode haver vários ativos, todos aparecem em Modelos, no chat."}
             </p>
             <Erro texto={erro} />
           </>
@@ -341,9 +566,12 @@ function CartaoDaCategoria({
 
 function BlocoDoTemplate({
   template,
+  categoriaSistema,
   aberto = false,
 }: {
   template: TemplateDoCliente;
+  /** Categoria da Helô (um ativo só) ou categoria nova (vários, no chat). */
+  categoriaSistema: boolean;
   aberto?: boolean;
 }) {
   const router = useRouter();
@@ -358,6 +586,17 @@ function BlocoDoTemplate({
 
     iniciarTransicao(async () => {
       const resultado = await ativarTemplate(RESULTADO_INICIAL, formData);
+      router.refresh();
+      setErro(resultado.ok ? "" : resultado.mensagem);
+    });
+  }
+
+  function desativar() {
+    const formData = new FormData();
+    formData.set("id", String(template.id));
+
+    iniciarTransicao(async () => {
+      const resultado = await desativarTemplate(RESULTADO_INICIAL, formData);
       router.refresh();
       setErro(resultado.ok ? "" : resultado.mensagem);
     });
@@ -393,6 +632,17 @@ function BlocoDoTemplate({
         </button>
 
         <div className="flex shrink-0 flex-wrap gap-2">
+          {template.ativo && !categoriaSistema && (
+            <button
+              type="button"
+              onClick={desativar}
+              disabled={pendente}
+              className={`${botaoLinha} hover:border-herval-preto hover:bg-black/5 hover:text-herval-preto`}
+            >
+              <Power className="h-3.5 w-3.5" />
+              {pendente ? "…" : "Desativar"}
+            </button>
+          )}
           {!template.ativo && (
             <>
               <button

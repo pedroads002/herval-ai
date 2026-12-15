@@ -117,6 +117,7 @@ export default function VisaoDeTemplates({
                   <CartaoDaCategoria
                     key={daVez.id}
                     nome={nomeCurtoDaCategoria(daVez)}
+                    sistema={daVez.sistema}
                     templates={templates.filter(
                       (t) => t.categoriaId === daVez.id,
                     )}
@@ -131,6 +132,7 @@ export default function VisaoDeTemplates({
           <CartaoDaCategoria
             key={categoria.id}
             nome={categoria.nomeExibicao}
+            sistema={categoria.sistema}
             templates={templates.filter((t) => t.categoriaId === categoria.id)}
           />
         );
@@ -146,12 +148,16 @@ export default function VisaoDeTemplates({
  */
 function CartaoDaCategoria({
   nome,
+  sistema,
   templates,
 }: {
   nome: string;
+  /** Categoria da Helô (um ativo) ou categoria nova (vários, usados no chat). */
+  sistema: boolean;
   templates: TemplateDoCliente[];
 }) {
-  const ativo = templates.find((t) => t.ativo) ?? null;
+  const ativos = templates.filter((t) => t.ativo);
+  const ativo = ativos[0] ?? null;
   const antigos = templates.filter((t) => !t.ativo);
 
   return (
@@ -169,18 +175,34 @@ function CartaoDaCategoria({
         ) : (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-herval-verde px-2.5 py-1 text-[11px] font-bold text-herval-preto">
             <Check className="h-3 w-3" />
-            No ar: {ativo.nome}
+            {sistema
+              ? `No ar: ${ativo.nome}`
+              : ativos.length === 1
+                ? `Em Modelos: ${ativo.nome}`
+                : `${ativos.length} em Modelos, no chat`}
           </span>
         )}
       </div>
 
       {ativo === null ? (
         <p className="px-6 py-6 text-sm font-medium text-black/50">
-          A Helô não tem mensagem para enviar neste momento do fluxo. Se isso
-          não era o esperado, avise a Herval.
+          {sistema
+            ? "A Helô não tem mensagem para enviar neste momento do fluxo. Se isso não era o esperado, avise a Herval."
+            : "Nenhum modelo desta categoria está ativo para a sua clínica. Quando a Herval ativar, ele aparece em Modelos, no chat."}
         </p>
-      ) : (
+      ) : sistema ? (
         <ListaDeMensagens mensagens={ativo.mensagens} />
+      ) : (
+        <div className="divide-y divide-black/[0.07]">
+          {ativos.map((template) => (
+            <div key={template.id}>
+              <p className="px-6 pt-4 text-sm font-bold text-herval-preto">
+                {template.nome}
+              </p>
+              <ListaDeMensagens mensagens={template.mensagens} />
+            </div>
+          ))}
+        </div>
       )}
 
       {antigos.length > 0 && (
