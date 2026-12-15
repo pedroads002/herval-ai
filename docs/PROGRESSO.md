@@ -4,7 +4,13 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-15 (**Teste do painel concluído e aviso de erro padronizado: as 5 recusas da régua da agenda e a marcação válida deram o resultado esperado na tela; o aviso de erro dos formulários passa a ser um quadro vermelho de largura total (NO AR desde o merge `95ba495`).**
+_Última atualização: 2026-12-15 (**Proteção da agenda, etapa 4 de 4 PREPARADA, NÃO APLICADA: o gatilho que recusa consulta fora da regra está escrito em `supabase/agenda-trigger-trava.sql`, com teste de regressão, e só vai ao banco com OK do dono depois do relatório do modo sombra (17/12).**
+
+**O que o arquivo faz:** dois gatilhos BEFORE em `agendamentos` (`trg_agenda_trava_ins` e `trg_agenda_trava_upd`) chamam `public.trg_agenda_trava()`, que usa `agenda_horario_valido()` e recusa com `AGENDA_FORA_DA_REGRA:<motivo>`. Só dispara em consulta "Agendada" com hora, em INSERT ou quando data, hora ou status mudam de fato (lembrete, aviso, `google_event_id`, cancelar, compareceu e faltou não disparam). Erro interno da conferência deixa passar (a trava nunca perde consulta por defeito dela). É a última barreira, depois da Helô (nós "Régua da agenda" no n8n) e do painel. **Achado no fluxo da Helô:** o evento do Google é criado antes de "Gravar agendamento"; se o banco recusar nessa hora sobra evento órfão e o alerta "agendamento não gravado" avisa a CRC. Como a régua do n8n barra antes, esse caminho só deve ocorrer em caso raro. **Teste de regressão** (no fim do arquivo, rodar depois de aplicar, desfeito no fim, clínica de teste 28, nunca a 39): sábado, almoço, 17h30 e 8h recusados; terça 10h passa; atualizar só lembrete não é recusado.
+
+**Antes de aplicar:** ler o registro do modo sombra (lembrete de 17/12, 18h07 BRT), rodar o teste e ter o OK do dono. **Fora das etapas:** fazer a lista de horários oferecidos pela Helô passar pela mesma régua.
+
+_Atualização anterior: 2026-12-15 (**Teste do painel concluído e aviso de erro padronizado: as 5 recusas da régua da agenda e a marcação válida deram o resultado esperado na tela; o aviso de erro dos formulários passa a ser um quadro vermelho de largura total (NO AR desde o merge `95ba495`).**
 
 **Teste do painel (feito pelo dono, clínica 39, lead de teste 910):** sábado 10h, terça 12h30, terça 17h30, terça 8h e 24/12 9h30 foram recusados com a mensagem certa e nenhuma consulta inválida foi gravada; terça 22/12 10h foi marcada (consulta 98, aprovada pela régua). Conferido no banco: registro do modo sombra com 0 violações. O aviso de novo agendamento chegou ao Dr. Geronimo (efeito esperado do caso válido). Lead 910 e a consulta 98 foram apagados com OK do dono; clínica 39 voltou a 71 consultas.
 
