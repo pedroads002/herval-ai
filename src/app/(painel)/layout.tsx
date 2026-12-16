@@ -3,6 +3,7 @@ import MenuLateral from "@/components/MenuLateral";
 import MenuLateralCliente from "@/components/MenuLateralCliente";
 import CabecalhoTopo from "@/components/CabecalhoTopo";
 import ProvedorLeads from "@/components/ProvedorLeads";
+import AlertaSonoroDeMensagem from "@/components/AlertaSonoroDeMensagem";
 import { carregarPerfil } from "@/lib/perfil";
 import { carregarFilaDeTarefas } from "@/lib/dados/tarefas";
 import {
@@ -182,6 +183,9 @@ export default async function LayoutPainel({
           {children}
         </ProvedorLeads>
       </main>
+      {/* Som de mensagem nova: só para o colaborador_crc (a rota também recusa
+          os outros papéis). */}
+      {colaboradorCrc ? <AlertaSonoroDeMensagem /> : null}
     </>
   );
 }
