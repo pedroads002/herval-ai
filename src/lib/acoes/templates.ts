@@ -488,7 +488,7 @@ export async function alternarNoChat(
 
   if (template.ativo) {
     return recusar(
-      "Este é o template que as automações enviam, e ele já aparece no chat. Para tirá-lo do chat, ative outro nas automações.",
+      "Este é o template que as automações enviam, e ele já aparece no chat. Para deixá-lo só no chat, use \"Deixar só no chat\"; para tirá-lo do chat, ative outro nas automações.",
     );
   }
 
@@ -523,6 +523,62 @@ export async function alternarNoChat(
     ligar
       ? "Disponível no chat. Ele já aparece em Modelos."
       : "Tirado do chat. As automações não foram afetadas.",
+  );
+}
+
+/**
+ * Tira o template das automações e o deixa SÓ no chat, numa categoria do
+ * sistema. Vale para qualquer cliente, atual ou futuro.
+ *
+ * A categoria pode ficar sem nenhum template nas automações: quem pedir um
+ * template dela para essa clínica recebe `sem_template` e nada é enviado. Por
+ * isso a tela pede confirmação antes. O template segue no chat (`no_chat`).
+ */
+export async function deixarSoNoChat(
+  _anterior: ResultadoDoCadastro,
+  formData: FormData,
+): Promise<ResultadoDoCadastro> {
+  const sessao = await exigirAdmin();
+  if ("erro" in sessao) return recusar(sessao.erro);
+
+  const id = numero(formData, "id");
+  if (id === null) return recusar("Não deu para saber qual template mudar.");
+
+  const { data: template, error: erroDaLeitura } = await sessao.supabase
+    .from("templates")
+    .select("id, categoria_id, ativo")
+    .eq("id", id)
+    .maybeSingle();
+  if (erroDaLeitura) {
+    return recusar(`Não deu para ler o template: ${erroDaLeitura.message}`);
+  }
+  if (!template) return recusar("Este template não existe mais.");
+  if (!template.ativo) {
+    return recusar("Este template já não está nas automações.");
+  }
+
+  const { data: categoria } = await sessao.supabase
+    .from("template_categorias")
+    .select("sistema")
+    .eq("id", template.categoria_id)
+    .maybeSingle();
+  if (!categoria || !categoria.sistema) {
+    return recusar("Nesta categoria, use Desativar.");
+  }
+
+  const { error } = await sessao.supabase
+    .from("templates")
+    .update({
+      ativo: false,
+      no_chat: true,
+      atualizado_em: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error) return recusar(`Não deu para salvar: ${error.message}`);
+
+  revalidatePath("/templates-whatsapp");
+  return aceitar(
+    "Agora só no chat. As automações não enviam mais este template.",
   );
 }
 
