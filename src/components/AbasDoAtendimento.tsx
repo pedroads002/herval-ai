@@ -18,6 +18,7 @@ import { diasAteAData, inicioDoDia, somarDias } from "@/data/agenda";
 import { formatarDuracao } from "@/lib/formato";
 import { tempoRelativo } from "@/lib/tempo";
 import { marcarConsulta } from "@/lib/acoes/agenda";
+import AcoesDaConsulta from "@/components/AcoesDaConsulta";
 import {
   canaisDeFechamento,
   type CanalDeFechamento,
@@ -171,6 +172,14 @@ export function AbaAgenda({
                 <p className="mt-2 rounded bg-black/[0.04] px-2.5 py-1.5 text-xs text-black/70">
                   {consulta.observacao}
                 </p>
+              )}
+              {consulta.status === "Agendada" && (
+                <AcoesDaConsulta
+                  key={`${consulta.id}-${consulta.dia}-${consulta.hora}`}
+                  consultaId={consulta.id}
+                  dia={consulta.dia}
+                  hora={consulta.hora}
+                />
               )}
             </li>
           ))}

@@ -65,25 +65,11 @@ export function lerConsulta(
   }
 
   const dia = textoDoCampo(formData, "dia");
-  if (dia === null || !DIA.test(dia)) {
-    return { erro: "Escolha o dia da consulta." };
-  }
-
-  const quantosDias = diasDeDiferenca(dia);
-  if (quantosDias === null) {
-    return { erro: "Esse dia não existe no calendário." };
-  }
-  if (quantosDias > DIAS_PARA_FRENTE) {
-    return { erro: "Essa data está longe demais. Confira o ano." };
-  }
-  if (quantosDias < -DIAS_PARA_TRAS) {
-    return { erro: "Essa data está no passado distante. Confira o ano." };
-  }
-
   const hora = textoDoCampo(formData, "hora");
-  if (hora !== null && !HORA.test(hora)) {
-    return { erro: "A hora está fora do formato 00:00." };
-  }
+  const erroDeDiaEHora = conferirDiaEHora(dia, hora);
+  if (erroDeDiaEHora !== null) return { erro: erroDeDiaEHora };
+  // `conferirDiaEHora` já garantiu que o dia existe.
+  const diaConferido = dia as string;
 
   const observacao = textoDoCampo(formData, "observacao");
   if (observacao !== null && observacao.length > LIMITE_OBSERVACAO) {
@@ -102,11 +88,38 @@ export function lerConsulta(
     unidade_id: unidadeId,
     profissional_id: numeroDoCampo(formData, "profissional"),
     especialidade_id: numeroDoCampo(formData, "procedimento"),
-    data_consulta: dia,
+    data_consulta: diaConferido,
     hora_consulta: hora,
     observacao,
     canal_fechamento: canal as CanalDeFechamento,
   };
+}
+
+/**
+ * Confere dia e hora como o formulário de agendar e a remarcação rápida
+ * precisam: as mesmas mensagens, as mesmas margens. Devolve o motivo da recusa,
+ * em português, ou nulo quando os dois valem. A hora é opcional.
+ */
+export function conferirDiaEHora(
+  dia: string | null,
+  hora: string | null,
+): string | null {
+  if (dia === null || !DIA.test(dia)) return "Escolha o dia da consulta.";
+
+  const quantosDias = diasDeDiferenca(dia);
+  if (quantosDias === null) return "Esse dia não existe no calendário.";
+  if (quantosDias > DIAS_PARA_FRENTE) {
+    return "Essa data está longe demais. Confira o ano.";
+  }
+  if (quantosDias < -DIAS_PARA_TRAS) {
+    return "Essa data está no passado distante. Confira o ano.";
+  }
+
+  if (hora !== null && !HORA.test(hora)) {
+    return "A hora está fora do formato 00:00.";
+  }
+
+  return null;
 }
 
 /** Quantos dias a data está à frente de hoje. Negativo é passado. */

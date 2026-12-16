@@ -5,6 +5,8 @@
  *
  *   marcarConsulta          marca, ou remarca, a consulta de um lead.
  *   definirDesfechoDaConsulta  compareceu, faltou, cancelou.
+ *   remarcarConsulta        troca só o dia e/ou o horário (chat e Agenda).
+ *   cancelarConsulta        cancela e devolve o lead para Reagendamento.
  *
  * Grava em `agendamentos`, e move o lead de etapa quando o desfecho manda: quem
  * comparece vai para "Comparecimento", quem falta cai em "Reagendamento".
@@ -23,6 +25,7 @@ import { statusPossiveis, type StatusDaConsulta } from "@/lib/dados/agenda";
 import { exigirSessao, moverEtapaPelaAgenda } from "@/lib/acoes/etapaDoLead";
 import { registrarAtividadeDoColaborador } from "@/lib/acoes/auditoriaColaborador";
 import {
+  conferirDiaEHora,
   lerConsulta,
   numeroDoCampo,
   textoDoCampo,
@@ -416,6 +419,213 @@ export async function definirDesfechoDaConsulta(
   return aceitar(
     [`Marcado como "${desfecho}".`, aviso].filter(Boolean).join(" "),
   );
+}
+
+type ConsultaAberta = {
+  id: number;
+  lead_id: number;
+  unidade_id: number;
+  profissional_id: number | null;
+  especialidade_id: number | null;
+  data_consulta: string;
+  hora_consulta: string | null;
+};
+
+/** Lê a consulta e confirma que ainda está em aberto (status "Agendada"). */
+async function lerConsultaAberta(
+  supabase: ClienteDoServidor,
+  id: number,
+): Promise<{ erro: string } | ConsultaAberta> {
+  const { data, error } = await supabase
+    .from("agendamentos")
+    .select(
+      "id, lead_id, unidade_id, profissional_id, especialidade_id, data_consulta, hora_consulta, status",
+    )
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) return { erro: `Não deu para ler a consulta: ${error.message}` };
+  if (!data) {
+    return { erro: "Essa consulta não existe mais, ou não é da sua clínica." };
+  }
+  if (data.status !== "Agendada") {
+    return {
+      erro: `Essa consulta já está como "${data.status}". Só dá para mudar consulta agendada.`,
+    };
+  }
+  return data;
+}
+
+/**
+ * Troca só o dia e/ou o horário de uma consulta agendada, sem refazer o
+ * formulário inteiro: unidade, profissional e procedimento ficam como estão.
+ * Serve ao chat do Atendimento e à Agenda.
+ *
+ * Passa pelas mesmas conferências de `marcarConsulta` (expediente do
+ * profissional, régua da clínica, choque de horário). A mudança é registrada
+ * pelo banco como remarcação de origem "CRC", e é essa linha que o workflow
+ * "Sincronizar remarcação do painel" usa para atualizar o Google Agenda e avisar
+ * o lead.
+ */
+export async function remarcarConsulta(
+  consultaId: number,
+  dia: string,
+  hora: string,
+): Promise<ResultadoDoCadastro> {
+  const sessao = await exigirSessao();
+  if ("erro" in sessao) return recusar(sessao.erro);
+
+  if (!Number.isInteger(consultaId) || consultaId <= 0) {
+    return recusar("Não deu para saber qual consulta mudar.");
+  }
+
+  const novoDia = String(dia ?? "").trim();
+  const novaHora = String(hora ?? "").trim() === "" ? null : String(hora).trim();
+  const erroDeData = conferirDiaEHora(novoDia === "" ? null : novoDia, novaHora);
+  if (erroDeData !== null) return recusar(erroDeData);
+
+  const atual = await lerConsultaAberta(sessao.supabase, consultaId);
+  if ("erro" in atual) return recusar(atual.erro);
+
+  const dados: ConsultaGravavel = {
+    lead_id: atual.lead_id,
+    unidade_id: atual.unidade_id,
+    profissional_id: atual.profissional_id,
+    especialidade_id: atual.especialidade_id,
+    data_consulta: novoDia,
+    hora_consulta: novaHora,
+    observacao: null,
+    canal_fechamento: null,
+  };
+
+  const mesmoHorario =
+    atual.data_consulta === dados.data_consulta &&
+    (atual.hora_consulta ?? "").slice(0, 5) === (dados.hora_consulta ?? "");
+  if (mesmoHorario) return recusar("Esse já é o dia e horário da consulta.");
+
+  const impedimento = await conferirCombinacao(sessao.supabase, dados);
+  if (impedimento !== null) return recusar(impedimento);
+
+  const foraDaRegra = await conferirRegraDaAgenda(sessao.supabase, dados);
+  if (foraDaRegra !== null) return recusar(foraDaRegra);
+
+  const ocupado = await conferirChoqueDeHorario(
+    sessao.supabase,
+    dados,
+    atual.id,
+  );
+  if (ocupado !== null) return recusar(ocupado);
+
+  const { data: gravada, error } = await sessao.supabase
+    .from("agendamentos")
+    .update({
+      data_consulta: dados.data_consulta,
+      hora_consulta: dados.hora_consulta,
+    })
+    .eq("id", atual.id)
+    .select("id");
+
+  if (error) {
+    if (error.code === "23505") {
+      return recusar(
+        "Esse profissional acabou de receber consulta nesse mesmo dia e hora. Atualize a tela e escolha outro horário.",
+      );
+    }
+    return recusar(`Não deu para remarcar: ${error.message}`);
+  }
+  if (!gravada || gravada.length === 0) {
+    return recusar("Essa consulta não existe mais, ou não é da sua clínica.");
+  }
+
+  const autorizacao = await carregarAutorizacao();
+  const aviso = await moverEtapaPelaAgenda(
+    sessao,
+    atual.lead_id,
+    ETAPA_AGENDADO,
+    autorizacao,
+  );
+
+  const { data: lead } = await sessao.supabase
+    .from("leads")
+    .select("clinica_id")
+    .eq("id", atual.lead_id)
+    .maybeSingle();
+  await registrarAtividadeDoColaborador({
+    autorizacao,
+    clinicaId: lead?.clinica_id ?? null,
+    tipoAcao: "consulta_remarcada",
+    tabelaAfetada: "agendamentos",
+    registroId: String(atual.id),
+    detalhe: {
+      leadId: atual.lead_id,
+      de: { dia: atual.data_consulta, hora: atual.hora_consulta },
+      para: { dia: dados.data_consulta, hora: dados.hora_consulta },
+    },
+  });
+
+  revalidar();
+  return aceitar(["Consulta remarcada.", aviso].filter(Boolean).join(" "));
+}
+
+/**
+ * Cancela a consulta ("excluir" no painel): ela vira "Cancelada", sai da grade
+ * e dos lembretes, mas continua no histórico e na contagem de agendamentos
+ * realizados. O lead volta para "Reagendamento", para a CRC marcar de novo — a
+ * mesma etapa de quem falta. O evento do Google Agenda é removido pelo workflow
+ * "Sincronizar cancelamento do painel".
+ */
+export async function cancelarConsulta(
+  consultaId: number,
+): Promise<ResultadoDoCadastro> {
+  const sessao = await exigirSessao();
+  if ("erro" in sessao) return recusar(sessao.erro);
+
+  if (!Number.isInteger(consultaId) || consultaId <= 0) {
+    return recusar("Não deu para saber qual consulta cancelar.");
+  }
+
+  const atual = await lerConsultaAberta(sessao.supabase, consultaId);
+  if ("erro" in atual) return recusar(atual.erro);
+
+  const { data: gravada, error } = await sessao.supabase
+    .from("agendamentos")
+    .update({ status: "Cancelada" })
+    .eq("id", atual.id)
+    .select("id");
+
+  if (error) return recusar(`Não deu para cancelar: ${error.message}`);
+  if (!gravada || gravada.length === 0) {
+    return recusar("Essa consulta não existe mais, ou não é da sua clínica.");
+  }
+
+  const autorizacao = await carregarAutorizacao();
+  const aviso = await moverEtapaPelaAgenda(
+    sessao,
+    atual.lead_id,
+    ETAPA_REMARCAR,
+    autorizacao,
+  );
+
+  const { data: lead } = await sessao.supabase
+    .from("leads")
+    .select("clinica_id")
+    .eq("id", atual.lead_id)
+    .maybeSingle();
+  await registrarAtividadeDoColaborador({
+    autorizacao,
+    clinicaId: lead?.clinica_id ?? null,
+    tipoAcao: "consulta_cancelada",
+    tabelaAfetada: "agendamentos",
+    registroId: String(atual.id),
+    detalhe: {
+      leadId: atual.lead_id,
+      dia: atual.data_consulta,
+      hora: atual.hora_consulta,
+    },
+  });
+
+  revalidar();
+  return aceitar(["Consulta cancelada.", aviso].filter(Boolean).join(" "));
 }
 
 /** Para onde o sistema move o lead quando a consulta muda de desfecho. */
