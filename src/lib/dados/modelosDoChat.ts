@@ -88,7 +88,9 @@ export async function lerModelosDoLead(
         .from("templates")
         .select("id, categoria_id, nome")
         .eq("clinica_id", clinicaId)
-        .eq("ativo", true)
+        // No chat aparece o que está marcado "no chat" e também o template das
+        // automações (ativo): um não precisa ser marcado duas vezes.
+        .or("ativo.eq.true,no_chat.eq.true")
         .limit(500),
       supabase
         .from("template_categorias")

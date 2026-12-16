@@ -158,7 +158,10 @@ function CartaoDaCategoria({
 }) {
   const ativos = templates.filter((t) => t.ativo);
   const ativo = ativos[0] ?? null;
-  const antigos = templates.filter((t) => !t.ativo);
+  // Categoria da Helô: além do que as automações enviam, os templates que a
+  // equipe liberou para usar no chat.
+  const noChat = sistema ? templates.filter((t) => !t.ativo && t.noChat) : [];
+  const antigos = templates.filter((t) => !t.ativo && !(sistema && t.noChat));
 
   return (
     <div className="overflow-hidden rounded-card border border-black/10 bg-herval-branco shadow-card">
@@ -198,6 +201,22 @@ function CartaoDaCategoria({
             <div key={template.id}>
               <p className="px-6 pt-4 text-sm font-bold text-herval-preto">
                 {template.nome}
+              </p>
+              <ListaDeMensagens mensagens={template.mensagens} />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {noChat.length > 0 && (
+        <div className="divide-y divide-black/[0.07] border-t border-black/10">
+          {noChat.map((template) => (
+            <div key={template.id}>
+              <p className="px-6 pt-4 text-sm font-bold text-herval-preto">
+                {template.nome}
+                <span className="ml-2 text-xs font-medium text-black/45">
+                  disponível em Modelos, no chat
+                </span>
               </p>
               <ListaDeMensagens mensagens={template.mensagens} />
             </div>

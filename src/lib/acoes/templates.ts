@@ -448,6 +448,84 @@ export async function desativarTemplate(
   return aceitar("Template desativado. Ele sai da lista de Modelos do chat.");
 }
 
+/**
+ * Liga ou desliga "disponível no chat" de um template de categoria do SISTEMA,
+ * sem mexer em qual template as automações enviam (`ativo`). Quantos se quiser
+ * podem estar no chat ao mesmo tempo.
+ *
+ * O template que as automações enviam já aparece no chat e não se desliga daqui:
+ * para tirá-lo, ative outro nas automações. Nas categorias novas "ativo" já é
+ * "no chat", então lá se usa ativar/desativar.
+ */
+export async function alternarNoChat(
+  _anterior: ResultadoDoCadastro,
+  formData: FormData,
+): Promise<ResultadoDoCadastro> {
+  const sessao = await exigirAdmin();
+  if ("erro" in sessao) return recusar(sessao.erro);
+
+  const id = numero(formData, "id");
+  if (id === null) return recusar("Não deu para saber qual template mudar.");
+
+  const { data: template, error: erroDaLeitura } = await sessao.supabase
+    .from("templates")
+    .select("id, categoria_id, ativo, no_chat")
+    .eq("id", id)
+    .maybeSingle();
+  if (erroDaLeitura) {
+    return recusar(`Não deu para ler o template: ${erroDaLeitura.message}`);
+  }
+  if (!template) return recusar("Este template não existe mais.");
+
+  const { data: categoria } = await sessao.supabase
+    .from("template_categorias")
+    .select("sistema")
+    .eq("id", template.categoria_id)
+    .maybeSingle();
+  if (!categoria || !categoria.sistema) {
+    return recusar("Nesta categoria, use Ativar ou Desativar.");
+  }
+
+  if (template.ativo) {
+    return recusar(
+      "Este é o template que as automações enviam, e ele já aparece no chat. Para tirá-lo do chat, ative outro nas automações.",
+    );
+  }
+
+  const ligar = !template.no_chat;
+
+  if (ligar) {
+    // Sem mensagem não há o que mandar pelo chat.
+    const { count, error: erroDaContagem } = await sessao.supabase
+      .from("template_mensagens")
+      .select("id", { count: "exact", head: true })
+      .eq("template_id", id);
+    if (erroDaContagem) {
+      return recusar(
+        `Não deu para conferir as mensagens: ${erroDaContagem.message}`,
+      );
+    }
+    if ((count ?? 0) === 0) {
+      return recusar(
+        "Este template não tem nenhuma mensagem. Escreva ao menos uma antes de ativar no chat.",
+      );
+    }
+  }
+
+  const { error } = await sessao.supabase
+    .from("templates")
+    .update({ no_chat: ligar, atualizado_em: new Date().toISOString() })
+    .eq("id", id);
+  if (error) return recusar(`Não deu para salvar: ${error.message}`);
+
+  revalidatePath("/templates-whatsapp");
+  return aceitar(
+    ligar
+      ? "Disponível no chat. Ele já aparece em Modelos."
+      : "Tirado do chat. As automações não foram afetadas.",
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Categorias novas (as 6 do sistema não se criam, renomeiam nem excluem aqui)
 // ---------------------------------------------------------------------------

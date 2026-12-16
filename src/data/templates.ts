@@ -95,7 +95,16 @@ export type TemplateDoCliente = {
   id: number;
   categoriaId: number;
   nome: string;
+  /**
+   * Nas categorias do sistema: é o que as automações (Helô, lembretes) enviam,
+   * e só um por categoria. Nas categorias novas: disponível no chat.
+   */
   ativo: boolean;
+  /**
+   * Disponível em "Modelos", no chat. Pode haver vários, em qualquer categoria.
+   * O template das automações (`ativo`) também aparece no chat.
+   */
+  noChat: boolean;
   mensagens: MensagemDoTemplate[];
 };
 
