@@ -37,6 +37,7 @@ import {
   adicionarMensagem,
   alternarNoChat,
   ativarTemplate,
+  deixarSoNoChat,
   criarCategoria,
   criarTemplate,
   desativarTemplate,
@@ -615,6 +616,22 @@ function BlocoDoTemplate({
     });
   }
 
+  function soNoChat() {
+    const confirmado = window.confirm(
+      `Deixar "${template.nome}" só no chat?\n\nAs automações deixam de enviar este template. Se a categoria ficar sem nenhum template nas automações, nada é enviado nela para este cliente. Ele continua disponível em Modelos, no chat.`,
+    );
+    if (!confirmado) return;
+
+    const formData = new FormData();
+    formData.set("id", String(template.id));
+
+    iniciarTransicao(async () => {
+      const resultado = await deixarSoNoChat(RESULTADO_INICIAL, formData);
+      router.refresh();
+      setErro(resultado.ok ? "" : resultado.mensagem);
+    });
+  }
+
   function alternarChat() {
     const formData = new FormData();
     formData.set("id", String(template.id));
@@ -683,6 +700,18 @@ function BlocoDoTemplate({
               <Check className="h-3 w-3" />
               Nas automações e no chat
             </span>
+          )}
+          {template.ativo && categoriaSistema && (
+            <button
+              type="button"
+              onClick={soNoChat}
+              disabled={pendente}
+              title="Tira das automações e mantém em Modelos, no chat"
+              className={`${botaoLinha} hover:border-herval-preto hover:bg-black/5 hover:text-herval-preto`}
+            >
+              <Power className="h-3.5 w-3.5" />
+              {pendente ? "…" : "Deixar só no chat"}
+            </button>
           )}
           {!template.ativo && categoriaSistema && (
             <button
