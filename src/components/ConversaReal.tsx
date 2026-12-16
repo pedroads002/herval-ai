@@ -1399,10 +1399,9 @@ function FichaDoAtendimento({
  * devolve os bytes.
  *
  * Quando a mídia não está disponível — Evolution já apagou, ou a mensagem é
- * anterior a este recurso e não tem id guardado — o elemento falha e some, e a
- * bolha fica com o rótulo que já existia ("Áudio enviado"). É degradação
- * silenciosa de propósito: mídia antiga sumir é o esperado, não um defeito
- * para alarmar o CRC no meio de um atendimento.
+ * anterior a este recurso e não tem id guardado — a bolha mostra um aviso
+ * discreto com "Tentar de novo". Antes o elemento sumia em silêncio e a
+ * conversa parecia só ter o rótulo, sem como saber que havia um arquivo.
  */
 function Midia({
   mensagemId,
@@ -1416,10 +1415,33 @@ function Midia({
   doLead: boolean;
 }) {
   const [falhou, setFalhou] = useState(false);
-  if (falhou) return null;
+  // Muda a cada "Tentar de novo": o navegador não reaproveita a tentativa que
+  // falhou, e o elemento é remontado.
+  const [tentativa, setTentativa] = useState(0);
 
-  const fonte = `/api/crc/midia?mensagemId=${mensagemId}&leadId=${leadId}`;
   const alinhamento = doLead ? "" : "ml-auto";
+
+  if (falhou) {
+    return (
+      <p
+        className={`mt-1.5 flex w-fit max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-controle border border-dashed border-black/20 px-3 py-2 text-xs font-medium text-black/55 ${alinhamento}`}
+      >
+        Não foi possível carregar {formato === "audio" ? "o áudio" : formato === "video" ? "o vídeo" : "a imagem"}.
+        <button
+          type="button"
+          onClick={() => {
+            setFalhou(false);
+            setTentativa((n) => n + 1);
+          }}
+          className="font-extrabold text-herval-preto underline underline-offset-2 hover:text-black/70"
+        >
+          Tentar de novo
+        </button>
+      </p>
+    );
+  }
+
+  const fonte = `/api/crc/midia?mensagemId=${mensagemId}&leadId=${leadId}${tentativa > 0 ? `&t=${tentativa}` : ""}`;
 
   if (formato === "imagem") {
     return (

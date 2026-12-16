@@ -101,7 +101,11 @@ export function ehReacao(mensagem: Pick<Mensagem, "formato">) {
  */
 export function textoVisivel(mensagem: Pick<Mensagem, "texto" | "formato">) {
   const texto = mensagem.texto.trim();
-  if (texto !== "") return texto;
+  // O envio de templates e de Modelos grava "[audio]", "[imagem]" ou "[video]"
+  // como texto da bolha. Não é conteúdo: é o rótulo técnico de uma mídia, e
+  // aparecer na conversa parece defeito. Nessas bolhas vale o rótulo da tela.
+  const soMarcador = /^\[(áudio|audio|imagem|vídeo|video)\]$/i.test(texto);
+  if (texto !== "" && !(soMarcador && ehMidia(mensagem.formato))) return texto;
   if (ehMidia(mensagem.formato)) return formatosDeMidia[mensagem.formato].semTexto;
   return "Mensagem sem texto";
 }
