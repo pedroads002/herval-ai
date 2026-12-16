@@ -4,7 +4,7 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-16 (**Editar o nome do lead no chat do Atendimento: lápis ao lado do nome no cartão do lead (`NomeDoLeadEditavel`, ação `renomearLead` em `src/lib/acoes/nomeDoLead.ts`). Vale para equipe admin, cliente_admin e colaborador vinculado; o RLS de UPDATE em `leads` já cobria os três, sem mudança no banco. Só o nome muda; colaborador deixa registro em `colaborador_atividades` (`lead_renomeado`). Código na branch, AINDA SEM merge/deploy e sem teste na tela.**)_
+_Última atualização: 2026-12-16 (**Editar o nome do lead no chat do Atendimento: lápis ao lado do nome no cartão do lead (`NomeDoLeadEditavel`, ação `renomearLead` em `src/lib/acoes/nomeDoLead.ts`). Vale para equipe admin, cliente_admin e colaborador vinculado; o RLS de UPDATE em `leads` já cobria os três, sem mudança no banco. Só o nome muda; colaborador deixa registro em `colaborador_atividades` (`lead_renomeado`). NO AR: merge em `main` (`ee285db`), deploy de produção `dpl_B9BgH7fqfRNdpyn2dJA2ShrURBvz` READY, com OK do dono. Falta só o teste na tela com os três acessos, principalmente o colaborador.**)_
 
 _Atualização anterior: 2026-12-15 (**Templates do WhatsApp: categorias novas, vários templates ativos nelas e botão "Modelos" no chat. NO AR: migration aplicada, deploy feito (merge `8fdb340`, Vercel `dpl_9HGnbzrMHG2AhKN6cGPXmpPDfWPp` READY) e workflow do n8n publicado, tudo com OK do dono. Falta o teste de envio real.**
 
