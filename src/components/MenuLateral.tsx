@@ -15,6 +15,7 @@ import {
   LayoutDashboard,
   Workflow,
   Bot,
+  Brain,
   Stethoscope,
   ClipboardList,
   UserRound,
@@ -51,6 +52,7 @@ const itens = [
     rotulo: "Templates de WhatsApp",
     Icone: MessageSquareText,
   },
+  { href: "/memoria-helo", rotulo: "Memória da Helô", Icone: Brain },
   { href: "/integracoes", rotulo: "Integrações", Icone: Plug },
 ];
 
