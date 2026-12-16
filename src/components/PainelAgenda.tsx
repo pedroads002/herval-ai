@@ -42,6 +42,7 @@ import type {
   UnidadeDoCadastro,
 } from "@/lib/dados/profissionais";
 import { definirDesfechoDaConsulta, marcarConsulta } from "@/lib/acoes/agenda";
+import AcoesDaConsulta from "@/components/AcoesDaConsulta";
 import {
   canaisDeFechamento,
   type CanalDeFechamento,
@@ -1102,6 +1103,15 @@ function CartaoConsulta({
       )}
 
       {consulta.status === "Agendada" && <Desfecho consulta={consulta} />}
+      {consulta.status === "Agendada" && (
+        <AcoesDaConsulta
+          key={`${consulta.id}-${consulta.dia}-${consulta.hora}`}
+          consultaId={consulta.id}
+          dia={consulta.dia}
+          hora={consulta.hora}
+          compacto
+        />
+      )}
     </article>
   );
 }
