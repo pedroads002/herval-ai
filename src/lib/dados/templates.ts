@@ -48,6 +48,7 @@ type LinhaDeTemplate = {
   categoria_id: number;
   nome: string;
   ativo: boolean;
+  no_chat: boolean;
 };
 
 type LinhaDeMensagem = {
@@ -167,7 +168,7 @@ export async function carregarTemplates(
 
   const { data: linhasDeTemplate, error: erroDosTemplates } = await supabase
     .from("templates")
-    .select("id, categoria_id, nome, ativo")
+    .select("id, categoria_id, nome, ativo, no_chat")
     // O ativo primeiro, depois os antigos do mais novo para o mais velho: é
     // nessa ordem que a tela os mostra, e é o ativo que importa.
     .order("ativo", { ascending: false })
@@ -251,6 +252,7 @@ export async function carregarTemplates(
       categoriaId: linha.categoria_id,
       nome: linha.nome,
       ativo: linha.ativo,
+      noChat: Boolean(linha.no_chat),
       mensagens: porTemplate.get(linha.id) ?? [],
     })),
     falha: null,

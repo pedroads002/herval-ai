@@ -35,6 +35,7 @@ import {
 } from "@/data/templates";
 import {
   adicionarMensagem,
+  alternarNoChat,
   ativarTemplate,
   criarCategoria,
   criarTemplate,
@@ -318,7 +319,15 @@ function CartaoDaCategoria({
   // quantos ativos houver (todos disponíveis em Modelos, no chat).
   const ativos = templates.filter((t) => t.ativo);
   const ativo = ativos[0] ?? null;
-  const antigos = templates.filter((t) => !t.ativo);
+  // Categoria do sistema: além do template das automações, quantos se queira
+  // podem estar no chat ("Modelos"). Os demais são versões guardadas.
+  const noChat = categoria.sistema
+    ? templates.filter((t) => !t.ativo && t.noChat)
+    : [];
+  const antigos = templates.filter(
+    (t) => !t.ativo && !(categoria.sistema && t.noChat),
+  );
+  const totalNoChat = ativos.length + noChat.length;
 
   function criar() {
     if (novoNome.trim() === "") {
@@ -434,7 +443,7 @@ function CartaoDaCategoria({
             ) : (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-herval-verde px-2.5 py-1 text-[11px] font-bold text-herval-preto">
                 <Check className="h-3 w-3" />
-                No ar: {ativo.nome}
+                Nas automações: {ativo.nome}
               </span>
             )
           ) : ativos.length === 0 ? (
@@ -447,6 +456,14 @@ function CartaoDaCategoria({
               {ativos.length === 1
                 ? "1 template em Modelos, no chat"
                 : `${ativos.length} templates em Modelos, no chat`}
+            </span>
+          )}
+
+          {categoria.sistema && totalNoChat > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-black/20 px-2.5 py-1 text-[11px] font-bold text-black/60">
+              {totalNoChat === 1
+                ? "1 template no chat"
+                : `${totalNoChat} templates no chat`}
             </span>
           )}
 
@@ -500,6 +517,13 @@ function CartaoDaCategoria({
             aberto={categoria.sistema}
           />
         ))}
+        {noChat.map((template) => (
+          <BlocoDoTemplate
+            key={template.id}
+            template={template}
+            categoriaSistema={categoria.sistema}
+          />
+        ))}
         {antigos.map((template) => (
           <BlocoDoTemplate
             key={template.id}
@@ -544,7 +568,7 @@ function CartaoDaCategoria({
             </div>
             <p className="text-xs font-medium text-black/45">
               {categoria.sistema
-                ? "Ele nasce desligado. Escreva as mensagens e depois ative — ativar um desliga o que estava no ar nesta categoria."
+                ? "Ele nasce desligado. Escreva as mensagens e depois use \"Ativar no chat\" (aparece em Modelos; pode ser quantos quiser) ou \"Usar nas automações\" (é o que a Helô envia; só um por categoria)."
                 : "Ele nasce desligado. Escreva as mensagens e depois ative: pode haver vários ativos, todos aparecem em Modelos, no chat."}
             </p>
             <Erro texto={erro} />
@@ -591,6 +615,17 @@ function BlocoDoTemplate({
     });
   }
 
+  function alternarChat() {
+    const formData = new FormData();
+    formData.set("id", String(template.id));
+
+    iniciarTransicao(async () => {
+      const resultado = await alternarNoChat(RESULTADO_INICIAL, formData);
+      router.refresh();
+      setErro(resultado.ok ? "" : resultado.mensagem);
+    });
+  }
+
   function desativar() {
     const formData = new FormData();
     formData.set("id", String(template.id));
@@ -614,7 +649,15 @@ function BlocoDoTemplate({
   }
 
   return (
-    <div className={template.ativo ? "bg-herval-verde/[0.05]" : undefined}>
+    <div
+      className={
+        template.ativo
+          ? "bg-herval-verde/[0.05]"
+          : categoriaSistema && template.noChat
+            ? "bg-herval-verde/[0.02]"
+            : undefined
+      }
+    >
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
         <button
           type="button"
@@ -632,6 +675,35 @@ function BlocoDoTemplate({
         </button>
 
         <div className="flex shrink-0 flex-wrap gap-2">
+          {template.ativo && categoriaSistema && (
+            <span
+              title="É o template que as automações enviam, e ele também aparece no chat"
+              className="inline-flex items-center gap-1.5 rounded-full bg-herval-verde px-2.5 py-1 text-[11px] font-bold text-herval-preto"
+            >
+              <Check className="h-3 w-3" />
+              Nas automações e no chat
+            </span>
+          )}
+          {!template.ativo && categoriaSistema && (
+            <button
+              type="button"
+              onClick={alternarChat}
+              disabled={pendente}
+              title={
+                template.noChat
+                  ? "Tirar da lista de Modelos do chat (não afeta as automações)"
+                  : "Disponibilizar em Modelos, no chat (não afeta as automações)"
+              }
+              className={
+                template.noChat
+                  ? `${botaoLinha} border-herval-verde bg-herval-verde/10 text-herval-preto hover:bg-herval-verde/20`
+                  : `${botaoLinha} hover:border-herval-verde hover:bg-herval-verde/10 hover:text-herval-preto`
+              }
+            >
+              <Power className="h-3.5 w-3.5" />
+              {pendente ? "…" : template.noChat ? "No chat · desativar" : "Ativar no chat"}
+            </button>
+          )}
           {template.ativo && !categoriaSistema && (
             <button
               type="button"
@@ -652,7 +724,11 @@ function BlocoDoTemplate({
                 className={`${botaoLinha} hover:border-herval-verde hover:bg-herval-verde/10 hover:text-herval-preto`}
               >
                 <Power className="h-3.5 w-3.5" />
-                {pendente ? "…" : "Ativar"}
+                {pendente
+                  ? "…"
+                  : categoriaSistema
+                    ? "Usar nas automações"
+                    : "Ativar"}
               </button>
               <button
                 type="button"
