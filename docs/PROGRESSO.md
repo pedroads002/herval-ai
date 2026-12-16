@@ -4,7 +4,9 @@ Documento vivo. **Quem terminar uma tarefa atualiza este arquivo no mesmo
 commit** (regra registrada em `CLAUDE.md`). Ordem: estado atual → pendências →
 diário (mais recente primeiro).
 
-_Última atualização: 2026-12-15 (**Templates do WhatsApp: categorias novas, vários templates ativos nelas e botão "Modelos" no chat. NO AR: migration aplicada, deploy feito (merge `8fdb340`, Vercel `dpl_9HGnbzrMHG2AhKN6cGPXmpPDfWPp` READY) e workflow do n8n publicado, tudo com OK do dono. Falta o teste de envio real.**
+_Última atualização: 2026-12-16 (**Editar o nome do lead no chat do Atendimento: lápis ao lado do nome no cartão do lead (`NomeDoLeadEditavel`, ação `renomearLead` em `src/lib/acoes/nomeDoLead.ts`). Vale para equipe admin, cliente_admin e colaborador vinculado; o RLS de UPDATE em `leads` já cobria os três, sem mudança no banco. Só o nome muda; colaborador deixa registro em `colaborador_atividades` (`lead_renomeado`). Código na branch, AINDA SEM merge/deploy e sem teste na tela.**)_
+
+_Atualização anterior: 2026-12-15 (**Templates do WhatsApp: categorias novas, vários templates ativos nelas e botão "Modelos" no chat. NO AR: migration aplicada, deploy feito (merge `8fdb340`, Vercel `dpl_9HGnbzrMHG2AhKN6cGPXmpPDfWPp` READY) e workflow do n8n publicado, tudo com OK do dono. Falta o teste de envio real.**
 
 **Pedido do dono:** criar, editar e ativar mais templates além dos de sempre; novas categorias; a CRC e os colaboradores escolhem e enviam o modelo no chat; vários ativos nas categorias novas; botão para todos que já podem mandar mensagem. A Herval já criava, editava e ativava templates nas 6 categorias fixas (um ativo por clínica e categoria, que a Helô lê pela `chave`); isso não muda.
 
