@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import ModelosDoChat from "@/components/ModelosDoChat";
+import NomeDoLeadEditavel from "@/components/NomeDoLeadEditavel";
 import {
   ArrowLeft,
   Bot,
@@ -883,12 +884,10 @@ export default function ConversaReal({
                 {lead.lead.trim().charAt(0).toUpperCase() || "?"}
               </div>
               {/*
-                O nome é o do perfil do WhatsApp, como chegou — não é editado
-                aqui nem em lugar nenhum do painel.
+                O nome chega do perfil do WhatsApp e pode vir errado ou
+                incompleto; a CRC corrige aqui mesmo (lápis ao lado do nome).
               */}
-              <p className="mt-2.5 w-full truncate text-center text-sm font-extrabold text-herval-preto">
-                {lead.lead}
-              </p>
+              <NomeDoLeadEditavel leadId={lead.id} nome={lead.lead} />
             </div>
 
             <div className="mt-4 space-y-2.5 text-sm text-black/70">
