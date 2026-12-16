@@ -1,6 +1,7 @@
 import type { Autorizacao } from "@/lib/autorizacao";
 import { carregarAutorizacao, ehHervalAdmin } from "@/lib/autorizacao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
+import { supabaseUrl } from "@/lib/supabase/config";
 
 /**
  * O arquivo de uma mensagem de mídia — o áudio que o lead gravou, a foto que
@@ -52,6 +53,74 @@ const TIPOS_PERMITIDOS = /^(image|audio|video)\//;
  * costuma" não é uma defesa.
  */
 const TIPOS_BARRADOS = /^image\/svg/;
+
+/**
+ * Mídia que o próprio painel guardou (a de Modelos e a dos templates da Helô):
+ * o `midia_id` dela é o endereço público do nosso bucket, e não o id de uma
+ * mensagem do WhatsApp. Só endereços COM este prefixo são lidos daqui: o campo é
+ * texto e nunca vira "busque qualquer URL" (SSRF).
+ */
+const PREFIXO_DO_NOSSO_BUCKET = `${supabaseUrl}/storage/v1/object/public/clinicas-midia/`;
+
+/**
+ * A Vercel recusa resposta de função acima de 4,5 MB. Vídeo passa disso com
+ * facilidade, então nada é devolvido em pedaço maior que isto: o navegador já
+ * pede mídia por faixas (Range) e vai juntando os pedaços sozinho.
+ */
+const TAMANHO_MAXIMO_DA_RESPOSTA = 4_000_000;
+
+/** Tipo pela extensão, quando o armazenamento devolve um tipo genérico. */
+const TIPO_PELA_EXTENSAO: Record<string, string> = {
+  ogg: "audio/ogg",
+  opus: "audio/ogg",
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  aac: "audio/aac",
+  wav: "audio/wav",
+  amr: "audio/amr",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  "3gp": "video/3gpp",
+  webm: "video/webm",
+};
+
+type ArquivoDeMidia = { bytes: Buffer; tipo: string };
+
+/**
+ * Guarda o arquivo já decifrado por um minuto, na memória desta instância.
+ *
+ * O navegador pede um vídeo em vários pedaços, e cada pedido recomeçaria o
+ * caminho inteiro (n8n, R2, base64). A conferência de quem pode ver a mídia
+ * acontece ANTES de qualquer leitura daqui, a cada pedido: o cache só poupa
+ * trabalho, nunca autoriza.
+ */
+const GUARDADOS = new Map<string, ArquivoDeMidia & { vence: number }>();
+const GUARDADOS_VALIDADE = 60_000;
+const GUARDADOS_MAXIMO = 4;
+
+function lerGuardado(chave: string): ArquivoDeMidia | null {
+  const item = GUARDADOS.get(chave);
+  if (!item) return null;
+  if (item.vence < Date.now()) {
+    GUARDADOS.delete(chave);
+    return null;
+  }
+  return item;
+}
+
+function guardar(chave: string, arquivo: ArquivoDeMidia) {
+  GUARDADOS.set(chave, { ...arquivo, vence: Date.now() + GUARDADOS_VALIDADE });
+  while (GUARDADOS.size > GUARDADOS_MAXIMO) {
+    const maisAntiga = GUARDADOS.keys().next().value;
+    if (maisAntiga === undefined) break;
+    GUARDADOS.delete(maisAntiga);
+  }
+}
 
 function recusar(motivo: string, status: number) {
   return new Response(motivo, {
@@ -119,6 +188,104 @@ async function podeVerAMidia(
   return autorizacao.operacaoId === operacaoDoLead;
 }
 
+/** O `midia_id` da mensagem, lido com a sessão de quem pediu (a RLS vale). */
+async function lerMidiaId(
+  mensagemId: number,
+  leadId: number,
+): Promise<string | null> {
+  const supabase = await criarClienteServidor();
+  const { data } = await supabase
+    .from("mensagens")
+    .select("midia_id")
+    .eq("id", mensagemId)
+    .eq("lead_id", leadId)
+    .maybeSingle();
+  const id = data?.midia_id;
+  return typeof id === "string" && id !== "" ? id : null;
+}
+
+/** Lê do nosso bucket público uma mídia que o painel mesmo guardou. */
+async function lerDoNossoArmazenamento(
+  endereco: string,
+): Promise<ArquivoDeMidia | null> {
+  let alvo: URL;
+  try {
+    alvo = new URL(endereco);
+  } catch {
+    return null;
+  }
+  // `new URL` resolve "../": confere de novo, já normalizado.
+  if (!alvo.href.startsWith(PREFIXO_DO_NOSSO_BUCKET)) return null;
+
+  const resposta = await fetch(alvo, {
+    redirect: "error",
+    signal: AbortSignal.timeout(LIMITE_DE_ESPERA),
+  }).catch(() => null);
+  if (!resposta || !resposta.ok) return null;
+
+  const bytes = Buffer.from(await resposta.arrayBuffer());
+  const declarado = (resposta.headers.get("content-type") ?? "")
+    .split(";")[0]
+    .trim();
+  const extensao = alvo.pathname.split(".").pop()?.toLowerCase() ?? "";
+  // O armazenamento pode devolver "application/octet-stream": nesse caso vale a
+  // extensão, que é o que o painel gravou.
+  const tipo = TIPOS_PERMITIDOS.test(declarado)
+    ? declarado
+    : (TIPO_PELA_EXTENSAO[extensao] ?? declarado);
+
+  return { bytes, tipo };
+}
+
+/** Pede o arquivo ao n8n (R2 primeiro, Evolution se não estiver guardado). */
+async function buscarNoN8n(
+  mensagemId: number,
+  leadId: number,
+): Promise<{ erro: Response } | ArquivoDeMidia> {
+  let resposta: Response;
+  try {
+    resposta = await fetch(URL_DO_N8N, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        [CABECALHO_DO_TOKEN]: TOKEN_DO_N8N,
+      },
+      body: JSON.stringify({ mensagemId, leadId }),
+      signal: AbortSignal.timeout(LIMITE_DE_ESPERA),
+    });
+  } catch {
+    return { erro: recusar("Não deu para buscar o arquivo agora.", 502) };
+  }
+
+  if (!resposta.ok) {
+    return {
+      erro: recusar(`O serviço de mídia recusou (HTTP ${resposta.status}).`, 502),
+    };
+  }
+
+  const resultado = (await resposta.json().catch(() => null)) as {
+    achou?: boolean;
+    motivo?: string;
+    tipo?: string;
+    base64?: string;
+  } | null;
+
+  if (!resultado?.achou || !resultado.base64) {
+    // 404 e não 500: mídia que a Evolution já apagou é situação normal, não
+    // defeito. A tela diz que o arquivo não está mais disponível.
+    return {
+      erro: recusar(resultado?.motivo ?? "Arquivo não disponível.", 404),
+    };
+  }
+
+  // `Buffer.from` com base64 não lança: caractere inválido é ignorado em
+  // silêncio. Quem barra conteúdo imprestável é o tamanho, logo abaixo.
+  const bytes = Buffer.from(resultado.base64, "base64");
+  if (bytes.length === 0) return { erro: recusar("Arquivo vazio.", 404) };
+
+  return { bytes, tipo: (resultado.tipo ?? "").split(";")[0].trim() };
+}
+
 export async function GET(request: Request) {
   const autorizacao = await carregarAutorizacao();
   if (!autorizacao) return recusar("Sessão expirada.", 401);
@@ -154,66 +321,51 @@ export async function GET(request: Request) {
     return recusar("Arquivo não disponível.", 404);
   }
 
-  let resposta: Response;
-  try {
-    resposta = await fetch(URL_DO_N8N, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        [CABECALHO_DO_TOKEN]: TOKEN_DO_N8N,
-      },
-      body: JSON.stringify({ mensagemId, leadId }),
-      signal: AbortSignal.timeout(LIMITE_DE_ESPERA),
-    });
-  } catch {
-    return recusar("Não deu para buscar o arquivo agora.", 502);
+  const chave = `${mensagemId}:${leadId}`;
+  let arquivo = lerGuardado(chave);
+
+  if (!arquivo) {
+    const midiaId = await lerMidiaId(mensagemId, leadId);
+
+    if (midiaId !== null && midiaId.startsWith(PREFIXO_DO_NOSSO_BUCKET)) {
+      arquivo = await lerDoNossoArmazenamento(midiaId);
+      if (!arquivo) return recusar("Arquivo não disponível.", 404);
+    } else {
+      const buscado = await buscarNoN8n(mensagemId, leadId);
+      if ("erro" in buscado) return buscado.erro;
+      arquivo = buscado;
+    }
+
+    // O tipo vem de fora. Sem esta conferência, um valor inesperado viraria o
+    // content-type da nossa resposta — e o navegador trataria o conteúdo como
+    // aquilo que o remetente mandasse dizer que era.
+    if (!TIPOS_PERMITIDOS.test(arquivo.tipo) || TIPOS_BARRADOS.test(arquivo.tipo)) {
+      return recusar("Tipo de arquivo não suportado.", 415);
+    }
+
+    guardar(chave, arquivo);
   }
 
-  if (!resposta.ok) {
-    return recusar(`O serviço de mídia recusou (HTTP ${resposta.status}).`, 502);
-  }
-
-  const resultado = (await resposta.json().catch(() => null)) as {
-    achou?: boolean;
-    motivo?: string;
-    tipo?: string;
-    base64?: string;
-  } | null;
-
-  if (!resultado?.achou || !resultado.base64) {
-    // 404 e não 500: mídia que a Evolution já apagou é situação normal, não
-    // defeito. A tela cai no rótulo ("Áudio enviado") em vez de mostrar erro.
-    return recusar(resultado?.motivo ?? "Arquivo não disponível.", 404);
-  }
-
-  const tipo = (resultado.tipo ?? "").split(";")[0].trim();
-  // O tipo vem de fora. Sem esta conferência, um valor inesperado viraria o
-  // content-type da nossa resposta — e o navegador trataria o conteúdo como
-  // aquilo que o remetente mandasse dizer que era.
-  if (!TIPOS_PERMITIDOS.test(tipo) || TIPOS_BARRADOS.test(tipo)) {
-    return recusar("Tipo de arquivo não suportado.", 415);
-  }
-
-  // `Buffer.from` com base64 não lança: caractere inválido é ignorado em
-  // silêncio. Quem barra conteúdo imprestável é o tamanho, logo abaixo.
-  const bytes = Buffer.from(resultado.base64, "base64");
-  if (bytes.length === 0) return recusar("Arquivo vazio.", 404);
+  const { bytes, tipo } = arquivo;
 
   // Safari e a barra de progresso pedem o arquivo em pedaços (Range). Sem
   // responder 206, o áudio não toca no Safari e não dá para avançar.
   const cabecalhos: Record<string, string> = { "accept-ranges": "bytes" };
-  let status = 200;
-  let corpo = bytes;
+  let inicio = 0;
+  let fim = bytes.length - 1;
+  let parcial = false;
+
   const pedido = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") ?? "");
   if (pedido && (pedido[1] !== "" || pedido[2] !== "")) {
-    let inicio: number;
-    let fim: number;
     if (pedido[1] === "") {
       inicio = Math.max(0, bytes.length - Number(pedido[2]));
       fim = bytes.length - 1;
     } else {
       inicio = Number(pedido[1]);
-      fim = pedido[2] === "" ? bytes.length - 1 : Math.min(Number(pedido[2]), bytes.length - 1);
+      fim =
+        pedido[2] === ""
+          ? bytes.length - 1
+          : Math.min(Number(pedido[2]), bytes.length - 1);
     }
     if (inicio > fim || inicio >= bytes.length) {
       return new Response(null, {
@@ -221,13 +373,23 @@ export async function GET(request: Request) {
         headers: { "content-range": `bytes */${bytes.length}` },
       });
     }
-    status = 206;
-    corpo = bytes.subarray(inicio, fim + 1);
+    parcial = true;
+  }
+
+  // Nunca acima do que a Vercel aceita numa resposta. Responder um pedaço
+  // menor que o pedido é permitido pelo protocolo; o navegador pede o resto.
+  if (fim - inicio + 1 > TAMANHO_MAXIMO_DA_RESPOSTA) {
+    fim = inicio + TAMANHO_MAXIMO_DA_RESPOSTA - 1;
+    parcial = true;
+  }
+
+  const corpo = bytes.subarray(inicio, fim + 1);
+  if (parcial) {
     cabecalhos["content-range"] = `bytes ${inicio}-${fim}/${bytes.length}`;
   }
 
   return new Response(new Uint8Array(corpo), {
-    status,
+    status: parcial ? 206 : 200,
     headers: {
       ...cabecalhos,
       "content-type": tipo,
