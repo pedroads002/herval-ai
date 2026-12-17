@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
@@ -141,7 +142,7 @@ function semAutorizacao(usuarioId: string, nome: string): Autorizacao {
  * Não chama `carregarPerfil()` de propósito: precisa do id cru do usuário e de
  * uma só ida ao `getUser()`.
  */
-export async function carregarAutorizacao(): Promise<Autorizacao | null> {
+async function carregarAutorizacaoDaSessao(): Promise<Autorizacao | null> {
   if (!supabaseConfigurado()) return null;
 
   const supabase = await criarClienteServidor();
@@ -261,6 +262,15 @@ export async function carregarAutorizacao(): Promise<Autorizacao | null> {
     clinicasVinculadas: null,
   };
 }
+
+/**
+ * Mesma função, memorizada POR REQUISIÇÃO (React `cache`). Uma tela chama
+ * `carregarAutorizacao()` várias vezes (layout, página, tranca de papel, ações),
+ * e cada chamada custava de 3 a 4 idas ao Supabase (sessão, perfil, autorização,
+ * vínculos). Agora a primeira calcula e as outras da mesma requisição reutilizam.
+ * O resultado nunca atravessa requisições: a cada clique é recalculado.
+ */
+export const carregarAutorizacao = cache(carregarAutorizacaoDaSessao);
 
 /** Acesso global da Herval. */
 export function ehHervalAdmin(autorizacao: Autorizacao | null): boolean {
