@@ -1308,6 +1308,7 @@ export default function ConversaReal({
                   clinica={clinica}
                   nome={lead.nomeDaClinica}
                   origem={lead.origem}
+                  anuncio={lead.anuncio}
                   minutosAtras={lead.minutosAtras}
                   procedimentos={especialidades}
                 />
@@ -1546,12 +1547,14 @@ function FichaDaClinica({
   clinica,
   nome,
   origem,
+  anuncio,
   minutosAtras,
   procedimentos,
 }: {
   clinica: FichaDaEstrategia | null;
   nome: string;
   origem: string;
+  anuncio: string | null;
   minutosAtras: number;
   procedimentos: EspecialidadeDaClinica[];
 }) {
@@ -1718,6 +1721,7 @@ function FichaDaClinica({
       <SecaoDaFicha titulo="Dados do lead" icone={UserRound}>
         <dl className="space-y-2.5">
           <Dado rotulo="Origem" valor={origem} />
+          {anuncio && <Dado rotulo="Anúncio" valor={anuncio} />}
           <Dado rotulo="Chegou" valor={tempoRelativoPorExtenso(minutosAtras)} />
         </dl>
       </SecaoDaFicha>

@@ -65,6 +65,8 @@ export type LeadEmAtendimento = {
   nomeDaClinica: string;
   etapa: EtapaFunil;
   origem: string;
+  /** Anúncio que trouxe o lead ("Meta Ads · título"), ou null quando não veio de anúncio. */
+  anuncio: string | null;
   /** Há quantos minutos o lead chegou, na convenção de `lib/tempo.ts`. */
   minutosAtras: number;
   /** Se a Helô está pausada neste lead. Ver `lib/pausaDaIa.ts`. */
@@ -248,11 +250,24 @@ type LinhaLead = {
   especialidade_interesse_id?: number | null;
   etapa: string | null;
   origem: string | null;
+  canal_aquisicao?: string | null;
+  ad_headline?: string | null;
   criado_em: string;
   atendimento_ia?: string | null;
   ia_pausada_em?: string | null;
   ia_pausada_por?: string | null;
 };
+
+/** "Meta Ads · título do anúncio" para o lead vindo de anúncio; null nos demais. */
+function anuncioDoLead(linha: {
+  canal_aquisicao?: string | null;
+  ad_headline?: string | null;
+}): string | null {
+  const canal = (linha.canal_aquisicao ?? "").trim();
+  if (canal !== "Meta Ads" && canal !== "Google Ads") return null;
+  const titulo = (linha.ad_headline ?? "").trim();
+  return titulo ? `${canal} · ${titulo}` : canal;
+}
 
 type LinhaMensagem = {
   id: number;
@@ -313,7 +328,7 @@ export async function carregarAtendimento(
         const consulta = supabase
           .from("leads")
           .select(
-            "id, nome, telefone, clinica_id, etapa, origem, criado_em, atendimento_ia, ia_pausada_em, ia_pausada_por",
+            "id, nome, telefone, clinica_id, etapa, origem, canal_aquisicao, ad_headline, criado_em, atendimento_ia, ia_pausada_em, ia_pausada_por",
           )
           .order("criado_em", { ascending: false });
         return clinicaId === null
@@ -377,6 +392,7 @@ export async function carregarAtendimento(
           : null) ?? "Clínica não informada",
       etapa: etapaConhecida(linha.etapa),
       origem: (linha.origem ?? "").trim() || "Origem não informada",
+      anuncio: anuncioDoLead(linha),
       minutosAtras: minutosDesde(linha.criado_em, agora),
       ...pausaDoLead(linha, agora),
     } satisfies LeadEmAtendimento;
@@ -584,7 +600,7 @@ export async function carregarConversa(
   const { data: linhaLead, error: erroLead } = await supabase
     .from("leads")
     .select(
-      "id, nome, telefone, clinica_id, especialidade_interesse_id, etapa, origem, criado_em, atendimento_ia, ia_pausada_em, ia_pausada_por",
+      "id, nome, telefone, clinica_id, especialidade_interesse_id, etapa, origem, canal_aquisicao, ad_headline, criado_em, atendimento_ia, ia_pausada_em, ia_pausada_por",
     )
     .eq("id", leadId)
     .maybeSingle();
@@ -682,6 +698,7 @@ export async function carregarConversa(
       nomeDaClinica: clinica?.nome ?? "Clínica não informada",
       etapa: etapaConhecida(lidoLead.etapa),
       origem: (lidoLead.origem ?? "").trim() || "Origem não informada",
+      anuncio: anuncioDoLead(lidoLead),
       minutosAtras: minutosDesde(lidoLead.criado_em, agora),
       ...pausaDoLead(lidoLead, agora),
     },
