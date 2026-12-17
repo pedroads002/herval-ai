@@ -1,7 +1,7 @@
 -- ETAPA 4 da proteção da agenda — a trava no banco passa a RECUSAR.
--- STATUS: PREPARADO, NÃO APLICADO. Aplicar só com aprovação explícita do dono,
--- depois de ler o registro do modo sombra (lembrete de 17/12) e de rodar o
--- teste de regressão no fim deste arquivo.
+-- STATUS: APLICADO em 17/12/2026 (migration agenda_trigger_trava, com OK do dono) depois de
+-- 0 violações no modo sombra em 48h. Teste de regressão rodou na clínica 28 e passou (5 de 5 +
+-- atualização de lembrete). Na migration, os gatilhos foram criados com `create or replace trigger`.
 --
 -- É a última barreira. As anteriores: Helô (nós "Régua da agenda" no n8n) e
 -- painel (conferirRegraDaAgenda). Aqui pega o que escapar delas: SQL direto,
