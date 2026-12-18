@@ -2,7 +2,14 @@
  * Tipos e constantes da memória da Helô, sem nada de servidor: a tela (componente
  * de cliente) importa daqui. `lib/dados/memoriaHelo.ts` é só do servidor.
  */
-export const LIMITE_DE_VAGAS = 10;
+/**
+ * Limites separados por camada, iguais para toda clínica (decisão do dono,
+ * 18/12/2026): até 6 regras gerais (valem para todas) e até 6 próprias por
+ * clínica. A Helô lê no máximo 12. Os mesmos números estão no gatilho
+ * `helo_memoria_limite_vagas` e em `n8n/helo-estado/ler-estado.sql`.
+ */
+export const LIMITE_DE_REGRAS_GERAIS = 6;
+export const LIMITE_DE_REGRAS_PROPRIAS = 6;
 
 export type TipoDeMemoria =
   | "boa_pratica"

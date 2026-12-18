@@ -4,7 +4,7 @@
  * `helo_memoria` e `helo_avaliacoes` só aceitam leitura de quem é Herval
  * (RLS com `eh_herval_admin()`, ver `supabase/helo-memoria-painel.sql`). O n8n
  * lê a mesma tabela direto no SQL (`n8n/helo-estado/ler-estado.sql`): só o que
- * está `aprovada`, no máximo 10 por clínica (globais + as da clínica).
+ * está `aprovada`, até 6 gerais + até 6 da clínica (iguais para toda clínica).
  *
  * Roda apenas no servidor.
  */

@@ -11,7 +11,8 @@ import {
 } from "@/lib/acoes/memoriaHelo";
 import { RESULTADO_INICIAL } from "@/lib/acoes/resultadoDoCadastro";
 import {
-  LIMITE_DE_VAGAS,
+  LIMITE_DE_REGRAS_GERAIS,
+  LIMITE_DE_REGRAS_PROPRIAS,
   type DadosDaMemoria,
   type ItemDeMemoria,
   type StatusDaMemoria,
@@ -67,8 +68,9 @@ function dataCurta(iso: string | null) {
 /**
  * Tela da Herval para curar a memória da Helô (`helo_memoria`).
  *
- * A leitura da Helô pega no máximo 10 regras em uso por clínica (as de todas as
- * clínicas contam junto), então a tela mostra as vagas e o banco recusa o 11º.
+ * A leitura da Helô pega até 6 regras gerais e até 6 próprias por clínica,
+ * iguais para todas, então a tela mostra as vagas de cada clínica e o banco
+ * recusa aprovar além do limite.
  * Depois de gravar, `router.refresh()` relê a página: a lista sempre vem do
  * banco, sem cópia local para dessincronizar.
  */
@@ -97,14 +99,16 @@ export default function GerenciadorMemoriaHelo({
   const arquivadas = itens.filter((i) => i.status === "arquivada");
 
   const globaisEmUso = emUso.filter((i) => i.clinicaId === null).length;
-  // Vagas por clínica: globais + as da clínica. Mostra só as que têm algo em uso.
-  const clinicasComUso = clinicas
-    .map((c) => ({
-      ...c,
-      usadas: globaisEmUso + emUso.filter((i) => i.clinicaId === c.id).length,
-      proprias: emUso.filter((i) => i.clinicaId === c.id).length,
-    }))
-    .filter((c) => c.proprias > 0);
+  // Vagas de TODAS as clínicas, no mesmo formato: nenhuma fica de fora só por
+  // não ter regra própria ainda.
+  const vagasPorClinica = clinicas.map((c) => ({
+    ...c,
+    proprias: emUso.filter((i) => i.clinicaId === c.id).length,
+  }));
+  const geraisAcimaDoLimite = Math.max(
+    0,
+    globaisEmUso - LIMITE_DE_REGRAS_GERAIS,
+  );
 
   if (falha) {
     return (
@@ -201,18 +205,32 @@ export default function GerenciadorMemoriaHelo({
     <div className="space-y-5">
       <div className="rounded-card border border-black/10 bg-herval-branco px-5 py-4">
         <p className="text-sm font-bold text-herval-preto">
-          Vagas: a Helô lê no máximo {LIMITE_DE_VAGAS} regras por clínica
+          Vagas: a Helô lê até {LIMITE_DE_REGRAS_GERAIS} regras gerais e até{" "}
+          {LIMITE_DE_REGRAS_PROPRIAS} regras próprias de cada clínica
         </p>
         <p className="mt-1 text-sm font-medium text-black/60">
-          As regras de todas as clínicas ({globaisEmUso} em uso) contam junto
-          com as de cada clínica.
+          O limite é o mesmo para todas as clínicas. Regras gerais em uso:{" "}
+          {globaisEmUso} de {LIMITE_DE_REGRAS_GERAIS}
+          {globaisEmUso >= LIMITE_DE_REGRAS_GERAIS && (
+            <span className="ml-2 font-bold text-herval-vermelho">cheio</span>
+          )}
         </p>
-        {clinicasComUso.length > 0 && (
+        {geraisAcimaDoLimite > 0 && (
+          <p className="mt-1 text-sm font-bold text-herval-vermelho">
+            Atenção: há {geraisAcimaDoLimite} regra
+            {geraisAcimaDoLimite > 1 ? "s" : ""} geral
+            {geraisAcimaDoLimite > 1 ? "is" : ""} acima do limite. A Helô só lê
+            as {LIMITE_DE_REGRAS_GERAIS} primeiras da lista. Arquive{" "}
+            {geraisAcimaDoLimite} antes de reativar a Helô.
+          </p>
+        )}
+        {vagasPorClinica.length > 0 && (
           <ul className="mt-2 space-y-0.5 text-sm font-medium text-black/70">
-            {clinicasComUso.map((c) => (
+            {vagasPorClinica.map((c) => (
               <li key={c.id}>
-                {c.nome}: {c.usadas} de {LIMITE_DE_VAGAS} vagas usadas
-                {c.usadas >= LIMITE_DE_VAGAS && (
+                {c.nome}: {c.proprias} de {LIMITE_DE_REGRAS_PROPRIAS} regras
+                próprias
+                {c.proprias >= LIMITE_DE_REGRAS_PROPRIAS && (
                   <span className="ml-2 font-bold text-herval-vermelho">
                     cheio
                   </span>

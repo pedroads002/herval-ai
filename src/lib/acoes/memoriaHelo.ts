@@ -8,9 +8,10 @@
  *   restaurarItem   devolve um item arquivado para a fila de revisão.
  *
  * Só a Herval grava: a checagem daqui dá a mensagem em português e a RLS de
- * `helo_memoria` (`eh_herval_admin()`) é a tranca de verdade. O limite de 10
- * itens em uso por clínica é do gatilho `helo_memoria_limite_vagas`, porque a
- * leitura da Helô só pega 10: um 11º aprovado ficaria de fora sem ninguém ver.
+ * `helo_memoria` (`eh_herval_admin()`) é a tranca de verdade. O limite de
+ * itens em uso (6 gerais + 6 próprias por clínica) é do gatilho
+ * `helo_memoria_limite_vagas`, porque a leitura da Helô só pega esse tanto: um
+ * aprovado a mais ficaria de fora sem ninguém ver.
  *
  * O n8n lê a tabela a cada resposta: aprovou aqui, vale na resposta seguinte,
  * sem publicar nada. Nada aqui toca no prompt nem no workflow.
@@ -86,8 +87,11 @@ function numero(formData: FormData, campo: string) {
 }
 
 function traduzir(mensagem: string, codigo?: string): string {
+  if (mensagem.includes("helo_memoria_sem_vaga_geral")) {
+    return "Não há vaga entre as regras gerais: a Helô lê até 6 regras gerais em uso (valem para todas as clínicas). Arquive uma antes.";
+  }
   if (mensagem.includes("helo_memoria_sem_vaga")) {
-    return "Não há vaga: a Helô lê no máximo 10 regras em uso por clínica (as de todas as clínicas contam junto). Arquive uma antes.";
+    return "Não há vaga: a Helô lê até 6 regras próprias em uso por clínica. Arquive uma antes.";
   }
   if (codigo === "23505") {
     return "Já existe uma regra com esse título nesta clínica (ou em todas). Mude o título.";
