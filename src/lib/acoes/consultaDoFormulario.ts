@@ -39,6 +39,8 @@ export type ConsultaGravavel = {
   hora_consulta: string | null;
   observacao: string | null;
   canal_fechamento: CanalDeFechamento | null;
+  /** A avaliação foi paga antes (ex.: Pix)? Caixa marcada na tela. */
+  pago: boolean;
 };
 
 export function numeroDoCampo(formData: FormData, campo: string) {
@@ -92,6 +94,7 @@ export function lerConsulta(
     hora_consulta: hora,
     observacao,
     canal_fechamento: canal as CanalDeFechamento,
+    pago: textoDoCampo(formData, "pago") === "sim",
   };
 }
 

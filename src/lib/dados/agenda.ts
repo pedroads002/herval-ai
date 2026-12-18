@@ -56,6 +56,8 @@ export type Consulta = {
   fechadoPor: FechadoPor | null;
   /** Como o agendamento foi fechado com o lead. Nulo em consulta antiga, de antes deste campo existir. */
   canalFechamento: CanalDeFechamento | null;
+  /** A avaliação foi paga antes (ex.: Pix). */
+  paga: boolean;
   observacao: string | null;
 };
 
@@ -159,6 +161,7 @@ type LinhaDeAgendamento = {
   confirmada: boolean;
   fechado_por: string | null;
   canal_fechamento: string | null;
+  pago: boolean;
   observacao: string | null;
 };
 
@@ -172,7 +175,7 @@ type LinhaDeLead = {
 };
 
 const CAMPOS_DO_AGENDAMENTO =
-  "id, lead_id, unidade_id, profissional_id, especialidade_id, data_consulta, hora_consulta, status, confirmada, fechado_por, canal_fechamento, observacao";
+  "id, lead_id, unidade_id, profissional_id, especialidade_id, data_consulta, hora_consulta, status, confirmada, fechado_por, canal_fechamento, pago, observacao";
 
 const CAMPOS_DO_LEAD =
   "id, nome, telefone, etapa, clinica_id, especialidade_interesse_id";
@@ -473,6 +476,7 @@ function linhaParaConsulta(linha: LinhaDeAgendamento): Consulta {
     )
       ? (linha.canal_fechamento as CanalDeFechamento)
       : null,
+    paga: linha.pago === true,
     observacao: (linha.observacao ?? "").trim() || null,
   };
 }

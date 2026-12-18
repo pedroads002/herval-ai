@@ -295,10 +295,12 @@ export async function marcarConsulta(
       ? { fechado_por: escolhaDoAdmin }
       : {};
 
+  // Remarcar sem marcar a caixa não "despaga" a consulta: só marcar muda o campo.
+  const { pago, ...semPago } = dados;
   const { error } = aberta
     ? await sessao.supabase
         .from("agendamentos")
-        .update({ ...dados, ...completaAutoria })
+        .update({ ...semPago, ...(pago ? { pago } : {}), ...completaAutoria })
         .eq("id", aberta.id)
     : await sessao.supabase
         .from("agendamentos")
@@ -496,6 +498,7 @@ export async function remarcarConsulta(
     hora_consulta: novaHora,
     observacao: null,
     canal_fechamento: null,
+    pago: false, // não é gravado aqui: só data e hora mudam na remarcação rápida
   };
 
   const mesmoHorario =

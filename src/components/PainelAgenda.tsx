@@ -1096,6 +1096,12 @@ function CartaoConsulta({
         </p>
       )}
 
+      {consulta.paga && (
+        <p className="mt-1 text-[11px] font-bold leading-snug text-herval-verde">
+          Avaliação paga
+        </p>
+      )}
+
       {consulta.observacao && (
         <p className="mt-1 text-[11px] font-medium leading-snug text-black/55">
           {consulta.observacao}
@@ -1455,6 +1461,11 @@ function FormularioNovaConsulta({
               placeholder="O que o paciente pediu, o que a clínica precisa lembrar."
               className={campoBase}
             />
+          </label>
+
+          <label className="flex items-center gap-2 text-xs font-bold text-black/70">
+            <input type="checkbox" name="pago" value="sim" className="h-4 w-4" />
+            Avaliação já paga (ex.: Pix)
           </label>
 
           <div>

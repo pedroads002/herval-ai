@@ -162,6 +162,11 @@ export function AbaAgenda({
                   Fechado por {consulta.canalFechamento}
                 </p>
               )}
+              {consulta.paga && (
+                <p className="mt-0.5 text-[11px] font-bold text-herval-verde">
+                  Avaliação paga
+                </p>
+              )}
               <HistoricoDeRemarcacao
                 remarcacoes={remarcacoes.filter(
                   (r) => r.consultaId === consulta.id,
@@ -489,6 +494,11 @@ function FormularioDeConsulta({
           className={`mt-1 ${campo}`}
         />
       </div>
+
+      <label className="flex items-center gap-2 text-xs font-bold text-black/70">
+        <input type="checkbox" name="pago" value="sim" className="h-4 w-4" />
+        Avaliação já paga (ex.: Pix)
+      </label>
 
       <div>
         <label className={rotulo}>Como fechou o agendamento?</label>
