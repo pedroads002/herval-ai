@@ -46,6 +46,8 @@ export type Agendamento = {
    * deste campo existir — não é "desconhecido como WhatsApp", é ausente.
    */
   canalFechamento: CanalDeFechamento | null;
+  /** Presencial (padrão, também em consulta de antes do campo existir) ou Online. */
+  modalidade: "Presencial" | "Online";
   /** Id da tela de Profissionais. Nulo enquanto a agenda não for montada. */
   profissionalId: number | null;
   /** Id da tela de Especialidades. */
@@ -125,6 +127,7 @@ export const agendamentosIniciais: Agendamento[] = registros.map(
     // Lista de exemplo, vazia desde que o canal passou a existir — nunca
     // houve registro real aqui para converter.
     canalFechamento: null,
+    modalidade: "Presencial" as const,
     profissionalId: prof > 0 ? prof : null,
     especialidadeId: esp > 0 ? esp : null,
     hora: hora >= 0 ? `${String(hora).padStart(2, "0")}:00` : null,
