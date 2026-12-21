@@ -114,6 +114,10 @@ export function AbaAgenda({
             unidades={unidades}
             equipe={equipe}
             procedimentos={procedimentos}
+            modalidadeAtual={
+              consultas.find((c) => c.status === "Agendada")?.modalidade ??
+              "Presencial"
+            }
             ehAdmin={ehAdmin}
             aoMarcado={() => aoAlternar(false)}
             aoCancelar={() => aoAlternar(false)}
@@ -160,6 +164,11 @@ export function AbaAgenda({
               {consulta.canalFechamento && (
                 <p className="mt-0.5 text-[11px] font-medium text-black/45">
                   Fechado por {consulta.canalFechamento}
+                </p>
+              )}
+              {consulta.modalidade === "Online" && (
+                <p className="mt-0.5 text-[11px] font-bold text-black/70">
+                  Consulta ON-LINE
                 </p>
               )}
               {consulta.paga && (
@@ -272,6 +281,7 @@ function FormularioDeConsulta({
   unidades,
   equipe,
   procedimentos,
+  modalidadeAtual,
   ehAdmin,
   aoMarcado,
   aoCancelar,
@@ -281,6 +291,8 @@ function FormularioDeConsulta({
   unidades: UnidadeDoCadastro[];
   equipe: ProfissionalCadastrado[];
   procedimentos: EspecialidadeDaClinica[];
+  /** Modalidade da consulta em aberto do lead; é o ponto de partida ao remarcar. */
+  modalidadeAtual: "Presencial" | "Online";
   ehAdmin: boolean;
   aoMarcado: () => void;
   aoCancelar: () => void;
@@ -300,6 +312,9 @@ function FormularioDeConsulta({
   const [hora, setHora] = useState("");
   const [observacao, setObservacao] = useState("");
   const [canal, setCanal] = useState<CanalDeFechamento | "">("");
+  const [modalidade, setModalidade] = useState<"Presencial" | "Online">(
+    modalidadeAtual,
+  );
   const [quemFechou, setQuemFechou] = useState<"IA" | "CRC" | "">("");
 
   /**
@@ -494,6 +509,23 @@ function FormularioDeConsulta({
           className={`mt-1 ${campo}`}
         />
       </div>
+
+      {unidadeEscolhida?.aceitaOnline && (
+        <div>
+          <label className={rotulo}>Modalidade</label>
+          <select
+            name="modalidade"
+            value={modalidade}
+            onChange={(e) =>
+              setModalidade(e.target.value === "Online" ? "Online" : "Presencial")
+            }
+            className={`mt-1 ${campo}`}
+          >
+            <option value="Presencial">Presencial</option>
+            <option value="Online">ON-LINE</option>
+          </select>
+        </div>
+      )}
 
       <label className="flex items-center gap-2 text-xs font-bold text-black/70">
         <input type="checkbox" name="pago" value="sim" className="h-4 w-4" />

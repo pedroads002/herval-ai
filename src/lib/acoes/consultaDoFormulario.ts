@@ -29,6 +29,9 @@ const HORA = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 export const canaisDeFechamento = ["Ligação", "WhatsApp"] as const;
 export type CanalDeFechamento = (typeof canaisDeFechamento)[number];
 
+export const modalidadesDaConsulta = ["Presencial", "Online"] as const;
+export type ModalidadeDaConsulta = (typeof modalidadesDaConsulta)[number];
+
 /** Os campos como a tabela `agendamentos` os espera. */
 export type ConsultaGravavel = {
   lead_id: number;
@@ -41,6 +44,8 @@ export type ConsultaGravavel = {
   canal_fechamento: CanalDeFechamento | null;
   /** A avaliação foi paga antes (ex.: Pix)? Caixa marcada na tela. */
   pago: boolean;
+  /** Presencial (padrão) ou Online. Só clínica que atende online grava Online. */
+  modalidade: ModalidadeDaConsulta;
 };
 
 export function numeroDoCampo(formData: FormData, campo: string) {
@@ -95,6 +100,8 @@ export function lerConsulta(
     observacao,
     canal_fechamento: canal as CanalDeFechamento,
     pago: textoDoCampo(formData, "pago") === "sim",
+    modalidade:
+      textoDoCampo(formData, "modalidade") === "Online" ? "Online" : "Presencial",
   };
 }
 
