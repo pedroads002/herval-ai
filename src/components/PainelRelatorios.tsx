@@ -482,7 +482,11 @@ export default function PainelRelatorios({
             <Kpi
               rotulo="Agendados (funil)"
               valor={formatarNumero(resumo.agendadosFunil)}
-              detalhe={`${formatarNumero(resumo.consultaFutura)} com consulta futura`}
+              detalhe={`${formatarNumero(resumo.consultaFutura)} com consulta futura${
+                resumo.agendadosOnline > 0
+                  ? ` · ${formatarNumero(resumo.agendadosOnline)} online e ${formatarNumero(resumo.agendadosFunil - resumo.agendadosOnline)} presenciais`
+                  : ""
+              }`}
             />
             <Kpi
               rotulo="Taxa de agendamento"

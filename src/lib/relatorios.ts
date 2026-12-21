@@ -178,6 +178,8 @@ export type LinhaFunil = {
   qualificados: number;
   /** Consultas marcadas para o período, de qualquer safra. */
   agendados: number;
+  /** Dessas, quantas são consulta online. Já estão dentro de `agendados`. */
+  agendadosOnline: number;
   ateAData: number;
   consultaFutura: number;
   compareceram: number;
@@ -341,6 +343,7 @@ export function montarFunil({
       desqualificados: daClinica.length - qualificados,
       qualificados,
       agendados: consultas.length,
+      agendadosOnline: consultas.filter((a) => a.modalidade === "Online").length,
       ateAData: jaAconteceram.length,
       consultaFutura: futuras.length,
       compareceram: compareceram.length,
@@ -456,6 +459,8 @@ export type ResumoGeral = {
   leadsPagos: number;
   qualificados: number;
   agendadosFunil: number;
+  /** Dos agendados do funil, quantos são consulta online (já contados neles). */
+  agendadosOnline: number;
   consultaFutura: number;
   taxaAgendamento: number | null;
   /** O numerador da taxa acima: qualificados da safra que marcaram consulta. */
@@ -554,6 +559,7 @@ export function montarResumo(
     leadsPagos: soma(funil, (l) => l.leadsPagos),
     qualificados,
     agendadosFunil,
+    agendadosOnline: soma(funil, (l) => l.agendadosOnline),
     consultaFutura: soma(funil, (l) => l.consultaFutura),
     taxaAgendamento: taxa(agendadosDaSafra, qualificados),
     agendadosDaSafra,

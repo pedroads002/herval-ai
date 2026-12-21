@@ -369,6 +369,7 @@ export default function ProvedorLeads({
             // nada mais escreve: quem agenda de verdade grava direto no
             // banco, via `marcarConsulta`.
             canalFechamento: null,
+            modalidade: "Presencial" as const,
             confirmada: false,
             ...dados,
           },

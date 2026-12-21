@@ -59,6 +59,8 @@ export type LinhaDeAgendamentoDoBanco = {
   fechado_por: string | null;
   /** Nulo em consulta marcada antes deste campo existir. */
   canal_fechamento: string | null;
+  /** 'Presencial' ou 'Online'; ausente/nulo vale Presencial. */
+  modalidade?: string | null;
   observacao: string | null;
   criado_em: string;
 };
@@ -217,6 +219,7 @@ export function montarAgendamentosDoBanco(
       )
         ? (linha.canal_fechamento as CanalDeFechamento)
         : null,
+      modalidade: linha.modalidade === "Online" ? "Online" : "Presencial",
       profissionalId: linha.profissional_id,
       especialidadeId: linha.especialidade_id,
       hora:
