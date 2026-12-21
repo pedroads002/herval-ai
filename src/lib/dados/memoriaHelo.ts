@@ -38,6 +38,10 @@ type LinhaDeAvaliacao = {
   falhas_criticas: { prova_ok?: boolean }[] | null;
 };
 
+// Clínicas de teste (Cliente Teste 02 e Dra. Teste 03): não têm lead nem
+// memória e não aparecem na tela Memória da Helô. Continuam no sistema.
+const CLINICAS_DE_TESTE = new Set([18, 28]);
+
 export async function carregarMemoriaDaHelo(): Promise<DadosDaMemoria> {
   if (!supabaseConfigurado()) {
     return {
@@ -116,9 +120,9 @@ export async function carregarMemoriaDaHelo(): Promise<DadosDaMemoria> {
           ? (fichas.get(l.evidencia.lead_id) ?? null)
           : null,
     })),
-    clinicas: ((clinicas.data ?? []) as { id: number; nome: string }[]).map(
-      (c) => ({ id: c.id, nome: c.nome }),
-    ),
+    clinicas: ((clinicas.data ?? []) as { id: number; nome: string }[])
+      .filter((c) => !CLINICAS_DE_TESTE.has(c.id))
+      .map((c) => ({ id: c.id, nome: c.nome })),
     falha: null,
   };
 }
