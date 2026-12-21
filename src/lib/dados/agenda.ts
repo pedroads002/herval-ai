@@ -58,6 +58,8 @@ export type Consulta = {
   canalFechamento: CanalDeFechamento | null;
   /** A avaliação foi paga antes (ex.: Pix). */
   paga: boolean;
+  /** Presencial (padrão) ou Online. */
+  modalidade: "Presencial" | "Online";
   observacao: string | null;
 };
 
@@ -162,6 +164,7 @@ type LinhaDeAgendamento = {
   fechado_por: string | null;
   canal_fechamento: string | null;
   pago: boolean;
+  modalidade: string | null;
   observacao: string | null;
 };
 
@@ -175,7 +178,7 @@ type LinhaDeLead = {
 };
 
 const CAMPOS_DO_AGENDAMENTO =
-  "id, lead_id, unidade_id, profissional_id, especialidade_id, data_consulta, hora_consulta, status, confirmada, fechado_por, canal_fechamento, pago, observacao";
+  "id, lead_id, unidade_id, profissional_id, especialidade_id, data_consulta, hora_consulta, status, confirmada, fechado_por, canal_fechamento, pago, modalidade, observacao";
 
 const CAMPOS_DO_LEAD =
   "id, nome, telefone, etapa, clinica_id, especialidade_interesse_id";
@@ -477,6 +480,7 @@ function linhaParaConsulta(linha: LinhaDeAgendamento): Consulta {
       ? (linha.canal_fechamento as CanalDeFechamento)
       : null,
     paga: linha.pago === true,
+    modalidade: linha.modalidade === "Online" ? "Online" : "Presencial",
     observacao: (linha.observacao ?? "").trim() || null,
   };
 }

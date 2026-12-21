@@ -83,6 +83,20 @@ async function conferirCombinacao(
     return `Não deu para ler a unidade: ${erroDaUnidade.message}`;
   if (!unidade) return "Essa unidade não existe mais.";
 
+  if (dados.modalidade === "Online") {
+    const { data: clinica } = await supabase
+      .from("clinicas")
+      .select("tipo_avaliacao")
+      .eq("id", unidade.clinica_id)
+      .maybeSingle();
+    if (
+      clinica?.tipo_avaliacao !== "Online" &&
+      clinica?.tipo_avaliacao !== "Ambas"
+    ) {
+      return "Esta clínica não atende consulta online. Marque como presencial.";
+    }
+  }
+
   if (lead.clinica_id !== null && unidade.clinica_id !== lead.clinica_id) {
     return "Essa unidade é de outro cliente. O paciente precisa ser atendido em uma unidade do cliente dele.";
   }
@@ -499,6 +513,7 @@ export async function remarcarConsulta(
     observacao: null,
     canal_fechamento: null,
     pago: false, // não é gravado aqui: só data e hora mudam na remarcação rápida
+    modalidade: "Presencial", // idem: a remarcação rápida mantém a modalidade da consulta
   };
 
   const mesmoHorario =

@@ -1096,6 +1096,12 @@ function CartaoConsulta({
         </p>
       )}
 
+      {consulta.modalidade === "Online" && (
+        <p className="mt-1 text-[11px] font-bold leading-snug text-black/70">
+          Consulta ON-LINE
+        </p>
+      )}
+
       {consulta.paga && (
         <p className="mt-1 text-[11px] font-bold leading-snug text-herval-verde">
           Avaliação paga
@@ -1238,6 +1244,10 @@ function FormularioNovaConsulta({
   const [dia, setDia] = useState(diaSugerido);
   const [hora, setHora] = useState("");
   const [canal, setCanal] = useState<CanalDeFechamento | "">("");
+  // Nulo = ainda não escolheu: vale a modalidade da consulta em aberto do lead.
+  const [modalidadeEscolhida, setModalidadeEscolhida] = useState<
+    "Presencial" | "Online" | null
+  >(null);
 
   useQuandoDerCerto(estado, aoMarcar);
 
@@ -1282,6 +1292,13 @@ function FormularioNovaConsulta({
       )
     : naUnidade;
   const pessoaEscolhida = habilitados.find((p) => p.id === pessoaId);
+
+  const modalidade: "Presencial" | "Online" = !unidadeEscolhida?.aceitaOnline
+    ? "Presencial"
+    : (modalidadeEscolhida ??
+      consultas.find((c) => c.leadId === leadId && c.status === "Agendada")
+        ?.modalidade ??
+      "Presencial");
 
   /**
    * O mesmo que o servidor vai conferir na hora de gravar, dito antes de a pessoa
@@ -1462,6 +1479,24 @@ function FormularioNovaConsulta({
               className={campoBase}
             />
           </label>
+
+          {unidadeEscolhida?.aceitaOnline && (
+            <Escolha rotulo="Modalidade">
+              <select
+                name="modalidade"
+                value={modalidade}
+                onChange={(e) =>
+                  setModalidadeEscolhida(
+                    e.target.value === "Online" ? "Online" : "Presencial",
+                  )
+                }
+                className={campoBase}
+              >
+                <option value="Presencial">Presencial</option>
+                <option value="Online">ON-LINE</option>
+              </select>
+            </Escolha>
+          )}
 
           <label className="flex items-center gap-2 text-xs font-bold text-black/70">
             <input type="checkbox" name="pago" value="sim" className="h-4 w-4" />

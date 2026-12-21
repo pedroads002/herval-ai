@@ -71,6 +71,8 @@ export type UnidadeDoCadastro = {
   ativa: boolean;
   clienteId: number;
   clienteNome: string;
+  /** O cliente atende consulta online (tipo de avaliação "Online" ou "Ambas"). */
+  aceitaOnline: boolean;
 };
 
 /**
@@ -277,10 +279,11 @@ type LinhaCliente = {
   endereco: string | null;
   descricao: string | null;
   horario_funcionamento: string | null;
+  tipo_avaliacao: string | null;
 };
 
 const COLUNAS_DO_CLIENTE =
-  "id, nome, ativa, tipo_operacao, nome_exibicao, responsavel_principal, area_atuacao, whatsapp, email, instagram, cidade, estado, endereco, descricao, horario_funcionamento";
+  "id, nome, ativa, tipo_operacao, nome_exibicao, responsavel_principal, area_atuacao, whatsapp, email, instagram, cidade, estado, endereco, descricao, horario_funcionamento, tipo_avaliacao";
 
 const COLUNAS_DO_PROFISSIONAL =
   "id, nome, nome_exibicao, especialidade_principal, procedimento_outro, tipo, registro, ativo";
@@ -401,6 +404,12 @@ export async function carregarProfissionais(): Promise<DadosDosProfissionais> {
       .map((linha) => linha.id),
   );
 
+  const clientesQueAceitamOnline = new Set(
+    clientesCrus
+      .filter((c) => c.tipo_avaliacao === "Online" || c.tipo_avaliacao === "Ambas")
+      .map((c) => c.id),
+  );
+
   const unidades: UnidadeDoCadastro[] = todasAsUnidades
     .filter((linha) => !unidadesDeTeste.has(linha.id))
     .map((linha) => ({
@@ -411,6 +420,7 @@ export async function carregarProfissionais(): Promise<DadosDosProfissionais> {
       ativa: linha.ativa,
       clienteId: linha.clinica_id,
       clienteNome: nomesDeCliente.get(linha.clinica_id) ?? "Cliente removido",
+      aceitaOnline: clientesQueAceitamOnline.has(linha.clinica_id),
     }));
 
   const unidadePorId = new Map(unidades.map((u) => [u.id, u]));
