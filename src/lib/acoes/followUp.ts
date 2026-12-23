@@ -19,9 +19,12 @@
  * bolhas. Com um buraco (1 e 3, por exemplo), o lead nunca passaria de etapa e
  * receberia a mesma sequência de novo. Por isso toda exclusão renumera.
  *
- * Áudio e imagem ainda não se mexem por aqui (nem apagar, nem voltar ao padrão
- * numa etapa que tenha um): o arquivo vive fora do painel, e apagar a linha
- * perderia o endereço dele. Só texto se cria, edita e apaga.
+ * Áudio e imagem: os enviados pelo painel (`midia_url` é um endereço http do
+ * bucket `clinicas-midia`) criam, trocam de arquivo e apagam como o texto, mas
+ * só com `ENVIO_DE_ARQUIVO_NO_FOLLOW_UP` ligado (ver `data/followUp.ts`). Os
+ * áudios antigos (`midia_url` é só o nome do arquivo no R2) continuam
+ * intocáveis: nem apagar, nem voltar ao padrão numa etapa que tenha um, porque
+ * a linha perderia o endereço dele.
  *
  * Só a equipe Herval grava: a checagem daqui dá a mensagem em português e a RLS
  * (`somente_herval`, `eh_herval_admin()`) é a tranca de verdade. O n8n lê esta
@@ -35,10 +38,13 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { supabaseConfigurado } from "@/lib/supabase/config";
 import { LISTA_DE_CLIENTES_DE_TESTE } from "@/lib/clientesDeTeste";
 import {
+  ENVIO_DE_ARQUIVO_NO_FOLLOW_UP,
   ETAPAS_DE_FOLLOW_UP,
+  PASTA_DE_ARQUIVOS_FOLLOW_UP,
   type EtapaDeFollowUp,
   type MensagemFollowUp,
 } from "@/data/followUp";
+import { supabaseUrl } from "@/lib/supabase/config";
 import type { ResultadoDoCadastro } from "@/lib/acoes/resultadoDoCadastro";
 
 const LIMITE_TEXTO = 1200;
@@ -110,6 +116,33 @@ function lerMensagem(formData: FormData): { erro: string } | DadosDaMensagem {
   return { texto, delay_segundos: espera };
 }
 
+/** Só aceita endereço de arquivo que a rota de envio do painel gerou. */
+function prefixoDosArquivos() {
+  return `${supabaseUrl}/storage/v1/object/public/clinicas-midia/${PASTA_DE_ARQUIVOS_FOLLOW_UP}/`;
+}
+
+type TipoComArquivo = "audio" | "imagem";
+
+/** Lê tipo + endereço do arquivo; texto devolve `null` (sem arquivo). */
+function lerArquivo(
+  formData: FormData,
+): { erro: string } | { tipo: "texto"; midia_url: null } | { tipo: TipoComArquivo; midia_url: string } {
+  const tipo = String(formData.get("tipo") ?? "texto").trim();
+  if (tipo === "texto" || tipo === "") return { tipo: "texto", midia_url: null };
+  if (tipo !== "audio" && tipo !== "imagem") {
+    return { erro: "Tipo de mensagem desconhecido." };
+  }
+  if (!ENVIO_DE_ARQUIVO_NO_FOLLOW_UP) {
+    return { erro: "O envio de áudio e imagem na régua ainda não está ligado." };
+  }
+  const endereco = String(formData.get("midia_url") ?? "").trim();
+  if (endereco === "") return { erro: "Envie o arquivo antes de salvar." };
+  if (!endereco.startsWith(prefixoDosArquivos())) {
+    return { erro: "O arquivo precisa ter sido enviado por esta tela." };
+  }
+  return { tipo, midia_url: endereco };
+}
+
 /** A clínica existe, está ativa e não é de teste? Nulo (padrão) sempre vale. */
 async function conferirClinica(
   supabase: ClienteDoServidor,
@@ -172,6 +205,7 @@ type LinhaLida = {
   etapa: string;
   ordem: number;
   tipo: string | null;
+  midia_url: string | null;
 };
 
 async function lerLinha(
@@ -180,7 +214,7 @@ async function lerLinha(
 ): Promise<{ erro: string } | { linha: LinhaLida; etapa: EtapaDeFollowUp }> {
   const { data, error } = await supabase
     .from("follow_up_mensagens")
-    .select("id, clinica_id, etapa, ordem, tipo")
+    .select("id, clinica_id, etapa, ordem, tipo, midia_url")
     .eq("id", id)
     .maybeSingle();
   if (error) return { erro: `Não deu para ler a mensagem: ${error.message}` };
@@ -207,6 +241,8 @@ export async function cadastrarMensagemFollowUp(
 
   const dados = lerMensagem(formData);
   if ("erro" in dados) return recusar(dados.erro);
+  const arquivo = lerArquivo(formData);
+  if ("erro" in arquivo) return recusar(arquivo.erro);
 
   const { data: existentes, error: erroDeLeitura } = await bolhasDaEtapa(
     supabase,
@@ -223,8 +259,14 @@ export async function cadastrarMensagemFollowUp(
 
   const { data, error } = await supabase
     .from("follow_up_mensagens")
-    .insert({ clinica_id: clinicaId, etapa, ordem: maior + 1, ...dados })
-    .select("id, etapa, ordem, delay_segundos, texto, tipo")
+    .insert({
+      clinica_id: clinicaId,
+      etapa,
+      ordem: maior + 1,
+      ...dados,
+      ...arquivo,
+    })
+    .select("id, etapa, ordem, delay_segundos, texto, tipo, midia_url")
     .single();
 
   if (error) {
@@ -243,7 +285,8 @@ export async function cadastrarMensagemFollowUp(
     ordem: data.ordem,
     texto: data.texto,
     delaySegundos: data.delay_segundos,
-    tipo: "texto",
+    tipo: arquivo.tipo,
+    midiaUrl: arquivo.midia_url,
   });
 }
 
@@ -260,9 +303,31 @@ export async function editarMensagemFollowUp(
   const dados = lerMensagem(formData);
   if ("erro" in dados) return recusar(dados.erro);
 
+  // Trocar o arquivo só vale para mensagem cujo arquivo veio do painel; o tipo
+  // da mensagem nunca muda aqui (texto continua texto, áudio continua áudio).
+  const novoEndereco = String(formData.get("midia_url") ?? "").trim();
+  let troca: { midia_url: string } | Record<string, never> = {};
+  if (novoEndereco !== "") {
+    if (!ENVIO_DE_ARQUIVO_NO_FOLLOW_UP) {
+      return recusar("O envio de áudio e imagem na régua ainda não está ligado.");
+    }
+    if (!novoEndereco.startsWith(prefixoDosArquivos())) {
+      return recusar("O arquivo precisa ter sido enviado por esta tela.");
+    }
+    const lida = await lerLinha(sessao.supabase, id);
+    if ("erro" in lida) return recusar(lida.erro);
+    if (!lida.linha.tipo || lida.linha.tipo === "texto") {
+      return recusar("Esta mensagem é só texto e não leva arquivo.");
+    }
+    if (!lida.linha.midia_url?.startsWith("http")) {
+      return recusar("O arquivo desta mensagem não pode ser trocado por aqui.");
+    }
+    troca = { midia_url: novoEndereco };
+  }
+
   const { data, error } = await sessao.supabase
     .from("follow_up_mensagens")
-    .update(dados)
+    .update({ ...dados, ...troca })
     .eq("id", id)
     .select("id");
 
@@ -289,9 +354,13 @@ export async function excluirMensagemFollowUp(
   const lida = await lerLinha(supabase, id);
   if ("erro" in lida) return recusar(lida.erro);
 
-  if (lida.linha.tipo && lida.linha.tipo !== "texto") {
+  if (
+    lida.linha.tipo &&
+    lida.linha.tipo !== "texto" &&
+    !lida.linha.midia_url?.startsWith("http")
+  ) {
     return recusar(
-      "Áudio e imagem ainda não podem ser apagados por aqui: o arquivo fica fora do painel e a mensagem perderia o endereço dele. Essa parte vem na próxima etapa.",
+      "Este áudio é um arquivo antigo, guardado fora do painel: apagar a mensagem perderia o endereço dele. Fale com a equipe técnica para removê-lo.",
     );
   }
 
@@ -464,12 +533,20 @@ export async function voltarAoPadraoFollowUp(
 
   const { data, error } = await bolhasDaEtapa(supabase, clinicaId, alvo);
   if (error) return recusar(`Não deu para ler a etapa: ${error.message}`);
-  const linhas = (data ?? []) as { id: number; tipo: string | null }[];
+  const linhas = (data ?? []) as {
+    id: number;
+    tipo: string | null;
+    midia_url: string | null;
+  }[];
   if (linhas.length === 0) return aceitar("Essa etapa já usa o padrão.");
 
-  if (linhas.some((l) => l.tipo && l.tipo !== "texto")) {
+  if (
+    linhas.some(
+      (l) => l.tipo && l.tipo !== "texto" && !l.midia_url?.startsWith("http"),
+    )
+  ) {
     return recusar(
-      "Esta etapa tem áudio ou imagem próprios. Voltar ao padrão apagaria o endereço do arquivo, e isso fica para a próxima etapa.",
+      "Esta etapa tem áudio antigo, guardado fora do painel. Voltar ao padrão apagaria o endereço do arquivo; fale com a equipe técnica.",
     );
   }
 
