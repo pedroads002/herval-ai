@@ -22,9 +22,9 @@ import {
  * e dentro desta própria tela, as abas Agenda e Ligações do Atendimento (em
  * `/atendimento/[id]`) também já leem o banco. Só Régua de Automação e
  * Templates de WhatsApp ainda seguem com dado de exemplo, enquanto essas
- * seções não são configuradas. Teste da IA é caso aparte: o roteiro ali é
- * fixo de propósito (ver `data/testeIa.ts`) — é um simulador didático, não
- * uma tela de cadastro, então não há "dado real" para ligar nela. A tarja
+ * seções não são configuradas. Teste da IA (desde 23/12/2026) também lê o
+ * banco: os cenários são roteiros por clínica que o ADM Herval monta e edita
+ * (ver `data/testeIa.ts`), sem chamar IA nem falar com lead. A tarja
  * que avisava "os números não vão bater entre elas" foi embora porque deixou
  * de ser verdade para a maior parte do painel — ela voltaria a fazer
  * sentido, de forma recortada, quando entrarmos nas telas que faltam.
