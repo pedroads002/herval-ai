@@ -43,13 +43,11 @@ export type MensagemFollowUp = {
 /**
  * Interruptor do envio de áudio e imagem pelo painel.
  *
- * **Desligado de propósito.** O workflow `Helô - Escada de follow-up` ainda só
- * sabe mandar texto e os áudios antigos (baixados do R2). Uma mensagem nova com
- * arquivo gravada agora seria enviada errado, ou travaria o degrau do lead. Só
- * muda para `true` depois que o workflow aprender a mandar o arquivo por link e
- * estiver publicado (próximo passo, com aprovação própria).
+ * Ligado em 23/12/2026, depois de o workflow `Helô - Escada de follow-up`
+ * (publicado no mesmo dia) aprender a enviar arquivo por link. Para pausar o
+ * envio de arquivo novo (a tela volta a só texto), volte para `false`.
  */
-export const ENVIO_DE_ARQUIVO_NO_FOLLOW_UP = false;
+export const ENVIO_DE_ARQUIVO_NO_FOLLOW_UP = true;
 
 /** O que cada tipo de arquivo aceita; o mesmo critério de Templates do WhatsApp. */
 export const TIPOS_DE_ARQUIVO_FOLLOW_UP: Record<"audio" | "imagem", string[]> = {
