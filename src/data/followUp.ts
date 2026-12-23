@@ -22,8 +22,9 @@ export const ETAPAS_DE_FOLLOW_UP: EtapaDeFollowUp[] = [
 ];
 
 /**
- * O que a bolha é. Hoje a tela só cria texto; áudio já existe nas sequências de
- * algumas clínicas (arquivo guardado fora do painel) e aparece aqui só para
+ * O que a bolha é. Texto e, quando o envio de arquivo está ligado (ver
+ * `ENVIO_DE_ARQUIVO_NO_FOLLOW_UP`), áudio e imagem enviados pelo painel. Os
+ * áudios que já existiam (guardados fora do painel, no R2) aparecem só para
  * leitura, para ninguém apagar sem querer um áudio que o n8n envia.
  */
 export type TipoDeMensagemFollowUp = "texto" | "audio" | "imagem";
@@ -35,7 +36,27 @@ export type MensagemFollowUp = {
   texto: string;
   delaySegundos: number;
   tipo: TipoDeMensagemFollowUp;
+  /** Endereço do arquivo enviado pelo painel; nulo em texto e nos áudios antigos. */
+  midiaUrl: string | null;
 };
+
+/**
+ * Interruptor do envio de áudio e imagem pelo painel.
+ *
+ * Ligado em 23/12/2026, depois de o workflow `Helô - Escada de follow-up`
+ * (publicado no mesmo dia) aprender a enviar arquivo por link. Para pausar o
+ * envio de arquivo novo (a tela volta a só texto), volte para `false`.
+ */
+export const ENVIO_DE_ARQUIVO_NO_FOLLOW_UP = true;
+
+/** O que cada tipo de arquivo aceita; o mesmo critério de Templates do WhatsApp. */
+export const TIPOS_DE_ARQUIVO_FOLLOW_UP: Record<"audio" | "imagem", string[]> = {
+  audio: ["audio/mpeg", "audio/mp4", "audio/ogg", "audio/aac", "audio/amr"],
+  imagem: ["image/jpeg", "image/png", "image/webp"],
+};
+
+/** Pasta (dentro do bucket `clinicas-midia`) dos arquivos da régua. */
+export const PASTA_DE_ARQUIVOS_FOLLOW_UP = "follow-up-painel";
 
 /** Uma clínica ativa, para o filtro da Régua de Automação. */
 export type ClinicaDaRegua = { id: number; nome: string };

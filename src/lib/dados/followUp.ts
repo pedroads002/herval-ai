@@ -30,9 +30,11 @@ type LinhaDeFollowUp = {
   delay_segundos: number;
   texto: string;
   tipo: string | null;
+  midia_url: string | null;
 };
 
-const CAMPOS_DO_FOLLOW_UP = "id, clinica_id, etapa, ordem, delay_segundos, texto, tipo";
+const CAMPOS_DO_FOLLOW_UP =
+  "id, clinica_id, etapa, ordem, delay_segundos, texto, tipo, midia_url";
 
 export type GrupoPorEtapa = Record<EtapaDeFollowUp, MensagemFollowUp[]>;
 
@@ -65,6 +67,9 @@ function linhaParaMensagem(linha: LinhaDeFollowUp): MensagemFollowUp {
     texto: linha.texto,
     delaySegundos: linha.delay_segundos,
     tipo: tipoValido(linha.tipo),
+    // Os áudios antigos guardam só o nome do arquivo no R2 (sem endereço):
+    // esses não têm o que mostrar nem trocar pelo painel.
+    midiaUrl: linha.midia_url?.startsWith("http") ? linha.midia_url : null,
   };
 }
 

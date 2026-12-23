@@ -12,14 +12,19 @@ import {
   Pencil,
   Plus,
   RotateCcw,
+  FileText,
+  Image as IconeDeImagem,
   Trash2,
+  Upload,
   Volume2,
   X,
 } from "lucide-react";
 import {
+  ENVIO_DE_ARQUIVO_NO_FOLLOW_UP,
   ETAPAS_DE_FOLLOW_UP,
   type EtapaDeFollowUp,
   type MensagemFollowUp,
+  type TipoDeMensagemFollowUp,
 } from "@/data/followUp";
 import type { DadosDoFollowUp } from "@/lib/dados/followUp";
 import {
@@ -198,7 +203,13 @@ function EtapaCartao({
   const [adicionando, setAdicionando] = useState(false);
   const [novoTexto, setNovoTexto] = useState("");
   const [novaEspera, setNovaEspera] = useState("3");
+  const [novoTipo, setNovoTipo] = useState<TipoDeMensagemFollowUp>("texto");
+  const [novaMidia, setNovaMidia] = useState("");
+  const [enviandoNovo, setEnviandoNovo] = useState(false);
   const [erroDeAdicao, setErroDeAdicao] = useState("");
+  // Arquivo novo na edição (só para mensagem cujo arquivo veio do painel).
+  const [edicaoMidia, setEdicaoMidia] = useState("");
+  const [enviandoEdicao, setEnviandoEdicao] = useState(false);
 
   const herdado = clinicaId !== null && (propria?.length ?? 0) === 0;
   const mensagens = herdado || propria === null ? padrao : propria;
@@ -208,6 +219,7 @@ function EtapaCartao({
     setEmEdicao(item.id);
     setEdicaoTexto(item.texto);
     setEdicaoEspera(String(item.delaySegundos));
+    setEdicaoMidia("");
     setErroDaLinha("");
   }
 
@@ -226,6 +238,7 @@ function EtapaCartao({
     formData.set("id", String(id));
     formData.set("texto", edicaoTexto.trim());
     formData.set("delay_segundos", edicaoEspera);
+    if (edicaoMidia !== "") formData.set("midia_url", edicaoMidia);
 
     iniciarTransicao(async () => {
       const resultado = await editarMensagemFollowUp(RESULTADO_INICIAL, formData);
@@ -269,11 +282,21 @@ function EtapaCartao({
 
   function adicionar() {
     if (!novoTexto.trim()) {
-      setErroDeAdicao("Preencha o texto da mensagem.");
+      setErroDeAdicao(
+        novoTipo === "texto"
+          ? "Preencha o texto da mensagem."
+          : "Preencha o texto: ele é a legenda e o que fica registrado na conversa.",
+      );
+      return;
+    }
+    if (novoTipo !== "texto" && novaMidia === "") {
+      setErroDeAdicao("Envie o arquivo antes de adicionar.");
       return;
     }
     const formData = new FormData();
     formData.set("etapa", etapa);
+    formData.set("tipo", novoTipo);
+    if (novoTipo !== "texto") formData.set("midia_url", novaMidia);
     if (clinicaId !== null) formData.set("clinica", String(clinicaId));
     formData.set("texto", novoTexto.trim());
     formData.set("delay_segundos", novaEspera);
@@ -286,6 +309,8 @@ function EtapaCartao({
       }
       setNovoTexto("");
       setNovaEspera("3");
+      setNovoTipo("texto");
+      setNovaMidia("");
       setErroDeAdicao("");
       setAdicionando(false);
       aoAvisar(null);
@@ -379,11 +404,25 @@ function EtapaCartao({
             <div key={item.id} className="space-y-3 bg-herval-verde/[0.07] px-6 py-5">
               {item.tipo !== "texto" && (
                 <p className="text-xs font-medium text-black/55">
-                  Esta mensagem é um {item.tipo === "audio" ? "áudio" : "arquivo"}. O
-                  arquivo não muda por aqui; o texto abaixo é o que fica
-                  registrado na conversa.
+                  Esta mensagem é {item.tipo === "audio" ? "um áudio" : "uma imagem"}.{" "}
+                  {item.midiaUrl && ENVIO_DE_ARQUIVO_NO_FOLLOW_UP
+                    ? "O texto abaixo é a legenda e o que fica registrado na conversa."
+                    : "O arquivo não muda por aqui; o texto abaixo é o que fica registrado na conversa."}
                 </p>
               )}
+              {item.tipo !== "texto" &&
+                item.midiaUrl &&
+                ENVIO_DE_ARQUIVO_NO_FOLLOW_UP && (
+                  <SeletorDeArquivo
+                    tipo={item.tipo === "audio" ? "audio" : "imagem"}
+                    etapa={etapa}
+                    clinicaId={clinicaId}
+                    endereco={edicaoMidia || item.midiaUrl}
+                    aoEnviar={setEdicaoMidia}
+                    aoEnviando={setEnviandoEdicao}
+                    aoFalhar={setErroDaLinha}
+                  />
+                )}
               <textarea
                 rows={3}
                 value={edicaoTexto}
@@ -406,7 +445,7 @@ function EtapaCartao({
                 <button
                   type="button"
                   onClick={() => salvarEdicao(item.id)}
-                  disabled={pendente}
+                  disabled={pendente || enviandoEdicao}
                   className="inline-flex items-center gap-1.5 rounded-full bg-herval-verde px-3.5 py-2 text-xs font-bold text-herval-preto transition-colors hover:bg-herval-verdeEscuro disabled:opacity-50"
                 >
                   <Check className="h-3.5 w-3.5" />
@@ -438,8 +477,14 @@ function EtapaCartao({
                 {item.tipo !== "texto" && (
                   <p className="mb-1 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-black/45">
                     <Volume2 className="h-3.5 w-3.5" />
-                    {item.tipo === "audio" ? "Áudio" : "Imagem"} · arquivo já cadastrado
+                    {item.tipo === "audio" ? "Áudio" : "Imagem"} ·{" "}
+                    {item.midiaUrl ? "enviado pelo painel" : "arquivo já cadastrado"}
                   </p>
+                )}
+                {item.midiaUrl && (
+                  <div className="mb-2">
+                    <PreviaDoArquivo tipo={item.tipo} url={item.midiaUrl} />
+                  </div>
                 )}
                 <p className="whitespace-pre-line text-sm text-herval-preto">
                   {item.texto}
@@ -502,13 +547,36 @@ function EtapaCartao({
 
         {editavel && adicionando && (
           <div className="space-y-3 bg-herval-verde/[0.07] px-6 py-5">
+            <EscolhaDoTipo
+              tipo={novoTipo}
+              aoEscolher={(t) => {
+                setNovoTipo(t);
+                setNovaMidia("");
+                setErroDeAdicao("");
+              }}
+            />
             <textarea
               rows={3}
               value={novoTexto}
               onChange={(e) => setNovoTexto(e.target.value)}
-              placeholder="Texto da nova mensagem"
+              placeholder={
+                novoTipo === "texto"
+                  ? "Texto da nova mensagem"
+                  : "Legenda do arquivo (também fica registrada na conversa)"
+              }
               className={campoBase}
             />
+            {novoTipo !== "texto" && (
+              <SeletorDeArquivo
+                tipo={novoTipo}
+                etapa={etapa}
+                clinicaId={clinicaId}
+                endereco={novaMidia}
+                aoEnviar={setNovaMidia}
+                aoEnviando={setEnviandoNovo}
+                aoFalhar={setErroDeAdicao}
+              />
+            )}
             <div className="flex flex-wrap items-center gap-4">
               <label className="flex items-center gap-2 text-xs font-bold text-black/60">
                 <Clock className="h-3.5 w-3.5" />
@@ -525,7 +593,7 @@ function EtapaCartao({
               <button
                 type="button"
                 onClick={adicionar}
-                disabled={pendente}
+                disabled={pendente || enviandoNovo}
                 className="inline-flex items-center gap-1.5 rounded-full bg-herval-verde px-3.5 py-2 text-xs font-bold text-herval-preto transition-colors hover:bg-herval-verdeEscuro disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -537,6 +605,8 @@ function EtapaCartao({
                   setAdicionando(false);
                   setErroDeAdicao("");
                   setNovoTexto("");
+                  setNovoTipo("texto");
+                  setNovaMidia("");
                 }}
                 disabled={pendente}
                 className={`${botaoLinha} hover:border-herval-preto hover:bg-black/5 hover:text-herval-preto`}
@@ -566,6 +636,168 @@ function EtapaCartao({
             Adicionar mensagem a esta etapa
           </button>
         </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * O arquivo de uma mensagem de áudio ou imagem. Sobe na hora, pela rota
+ * `api/admin/follow-up/midia`, e devolve só o endereço: gravar a mensagem é um
+ * passo separado, então trocar o arquivo e desistir não muda a mensagem.
+ */
+function SeletorDeArquivo({
+  tipo,
+  etapa,
+  clinicaId,
+  endereco,
+  aoEnviar,
+  aoEnviando,
+  aoFalhar,
+}: {
+  tipo: "audio" | "imagem";
+  etapa: EtapaDeFollowUp;
+  clinicaId: number | null;
+  endereco: string;
+  aoEnviar: (url: string) => void;
+  aoEnviando: (enviando: boolean) => void;
+  aoFalhar: (motivo: string) => void;
+}) {
+  const [enviando, setEnviando] = useState(false);
+
+  async function enviar(arquivo: File) {
+    setEnviando(true);
+    aoEnviando(true);
+    aoFalhar("");
+
+    const corpo = new FormData();
+    corpo.set("etapa", etapa);
+    corpo.set("formato", tipo);
+    if (clinicaId !== null) corpo.set("clinica", String(clinicaId));
+    corpo.set("arquivo", arquivo);
+
+    try {
+      const resposta = await fetch("/api/admin/follow-up/midia", {
+        method: "POST",
+        body: corpo,
+      });
+      const dados = (await resposta.json().catch(() => null)) as {
+        ok: boolean;
+        url?: string;
+        motivo?: string;
+      } | null;
+      if (!resposta.ok || !dados?.ok || !dados.url) {
+        aoFalhar(dados?.motivo ?? "Não deu para enviar o arquivo.");
+        return;
+      }
+      aoEnviar(dados.url);
+    } catch {
+      aoFalhar("Não deu para enviar o arquivo. Confira a conexão.");
+    } finally {
+      setEnviando(false);
+      aoEnviando(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2 rounded-controle border border-dashed border-black/20 bg-black/[0.02] px-4 py-3">
+      <label className="flex flex-wrap items-center gap-3 text-xs font-bold text-black/60">
+        <Upload className="h-3.5 w-3.5" />
+        {endereco === "" ? "Escolher arquivo" : "Trocar arquivo"}
+        <input
+          type="file"
+          accept={tipo === "audio" ? "audio/*" : "image/jpeg,image/png,image/webp"}
+          onChange={(e) => {
+            const arquivo = e.target.files?.[0];
+            if (arquivo) void enviar(arquivo);
+          }}
+          disabled={enviando}
+          className="text-xs font-medium text-black/60 file:mr-3 file:rounded-full file:border file:border-black/15 file:bg-herval-branco file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-black/70"
+        />
+      </label>
+      {enviando && (
+        <p className="text-xs font-bold text-black/50">Enviando arquivo…</p>
+      )}
+      {endereco !== "" && !enviando && <PreviaDoArquivo tipo={tipo} url={endereco} />}
+      <p className="text-xs font-medium text-black/45">
+        O arquivo fica em um endereço público, como as fotos de clínica: serve
+        para material de divulgação, não para documento de paciente.
+      </p>
+    </div>
+  );
+}
+
+function PreviaDoArquivo({
+  tipo,
+  url,
+}: {
+  tipo: TipoDeMensagemFollowUp;
+  url: string;
+}) {
+  if (tipo === "audio") {
+    return <audio controls src={url} className="h-9 w-full max-w-sm" />;
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={url}
+      alt="Imagem da mensagem"
+      className="max-h-40 rounded-controle border border-black/10"
+    />
+  );
+}
+
+const rotuloDoTipo: Record<TipoDeMensagemFollowUp, string> = {
+  texto: "Texto",
+  audio: "Áudio",
+  imagem: "Imagem",
+};
+
+function EscolhaDoTipo({
+  tipo,
+  aoEscolher,
+}: {
+  tipo: TipoDeMensagemFollowUp;
+  aoEscolher: (tipo: TipoDeMensagemFollowUp) => void;
+}) {
+  const icones = {
+    texto: FileText,
+    audio: Volume2,
+    imagem: IconeDeImagem,
+  } as const;
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {(["texto", "audio", "imagem"] as const).map((opcao) => {
+          const Icone = icones[opcao];
+          const bloqueado = opcao !== "texto" && !ENVIO_DE_ARQUIVO_NO_FOLLOW_UP;
+          return (
+            <button
+              key={opcao}
+              type="button"
+              onClick={() => aoEscolher(opcao)}
+              disabled={bloqueado}
+              aria-pressed={opcao === tipo}
+              className={[
+                "inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                opcao === tipo
+                  ? "bg-herval-verde text-herval-preto"
+                  : "border border-black/15 text-black/60 hover:bg-black/5 hover:text-herval-preto",
+              ].join(" ")}
+            >
+              <Icone className="h-3.5 w-3.5" />
+              {rotuloDoTipo[opcao]}
+            </button>
+          );
+        })}
+      </div>
+      {!ENVIO_DE_ARQUIVO_NO_FOLLOW_UP && (
+        <p className="text-xs font-medium text-black/50">
+          Áudio e imagem serão liberados quando o envio na régua estiver
+          pronto. Até lá, só texto: uma mensagem com arquivo ainda não seria
+          enviada ao paciente.
+        </p>
       )}
     </div>
   );
