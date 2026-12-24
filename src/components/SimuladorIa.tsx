@@ -10,6 +10,7 @@ import {
   Copy,
   FlaskConical,
   Info,
+  Loader2,
   Pencil,
   Plus,
   RotateCcw,
@@ -456,6 +457,26 @@ export default function SimuladorIa({ dados }: { dados: DadosDoTesteIa }) {
               Apagar
             </button>
           </div>
+
+          {!nosModelos && clinicaId !== null ? (
+            <RodarComAHelo
+              // Recomeça ao trocar de cenário ou de clínica.
+              key={`${clinicaId}-${cenario.id}`}
+              clinicaId={clinicaId}
+              falas={cenario.mensagens
+                .filter((m) => m.autor === "Lead")
+                .map((m) =>
+                  dadosParaMostrar
+                    ? preencherMarcadores(m.texto, dadosParaMostrar)
+                    : m.texto,
+                )}
+            />
+          ) : (
+            <p className="rounded-controle border border-dashed border-black/20 bg-black/[0.03] px-4 py-3 text-xs font-medium text-black/55">
+              Para rodar com a Helô de verdade, escolha uma clínica e traga um
+              cenário dela: o teste usa o cadastro da clínica.
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -772,5 +793,162 @@ function Fonte({
     >
       Origem: {texto}
     </p>
+  );
+}
+
+
+type RodadaReal = {
+  indice: number;
+  fala_do_lead: string;
+  resposta_da_helo: string;
+  ferramentas: string[];
+};
+
+const NOME_DAS_FERRAMENTAS: Record<string, string> = {
+  calendar_agent2: "agenda",
+  fotos_agent: "fotos",
+  nome_agent: "salvar o nome",
+  especialista_agent: "transferir para a especialista",
+  thinking1: "pensar",
+};
+
+const MAXIMO_DE_FALAS = 8;
+
+/**
+ * Roda as falas do lead deste cenário com a Helô de verdade (o cérebro com o
+ * cadastro da clínica), pelo workflow isolado do n8n. Nada é enviado a lead e
+ * nada é gravado: agenda, fotos, nome e especialista são simulados. Cada fala
+ * custa uma chamada à OpenAI, por isso a confirmação antes. Ver
+ * `api/admin/teste-ia/rodar`.
+ */
+function RodarComAHelo({
+  clinicaId,
+  falas,
+}: {
+  clinicaId: number;
+  falas: string[];
+}) {
+  const [rodando, setRodando] = useState(false);
+  const [erro, setErro] = useState("");
+  const [rodadas, setRodadas] = useState<RodadaReal[] | null>(null);
+
+  const usadas = falas.slice(0, MAXIMO_DE_FALAS);
+  const cortadas = falas.length > MAXIMO_DE_FALAS;
+
+  async function rodar() {
+    if (usadas.length === 0) return;
+    const ok = window.confirm(
+      `Rodar ${usadas.length} ${usadas.length === 1 ? "fala" : "falas"} com a Helô de verdade?\n\nCada fala usa cerca de 13 mil tokens da OpenAI (custo real). Nada é enviado a ninguém e nada é gravado.`,
+    );
+    if (!ok) return;
+
+    setRodando(true);
+    setErro("");
+    setRodadas(null);
+    try {
+      const resposta = await fetch("/api/admin/teste-ia/rodar", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ clinica_id: clinicaId, falas: usadas }),
+      });
+      const dados = (await resposta.json().catch(() => null)) as {
+        ok: boolean;
+        motivo?: string;
+        rodadas?: RodadaReal[];
+      } | null;
+      if (!resposta.ok || !dados?.ok || !dados.rodadas) {
+        setErro(dados?.motivo ?? "Não deu para rodar o teste.");
+        return;
+      }
+      setRodadas(dados.rodadas);
+    } catch {
+      setErro("Não deu para rodar o teste. Confira a conexão.");
+    } finally {
+      setRodando(false);
+    }
+  }
+
+  return (
+    <section className="space-y-4 rounded-card border border-black/10 bg-herval-branco p-5 shadow-card md:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="max-w-xl">
+          <h4 className="flex items-center gap-2 text-sm font-extrabold text-herval-preto">
+            <FlaskConical className="h-4 w-4" />
+            Rodar com a Helô de verdade
+          </h4>
+          <p className="mt-1 text-xs font-medium text-black/55">
+            Manda as {usadas.length}{" "}
+            {usadas.length === 1 ? "fala do lead" : "falas do lead"} deste
+            cenário para a Helô, com o cadastro desta clínica, e mostra o que
+            ela responderia. Nada é enviado a lead e nada é gravado: agenda,
+            fotos, nome e especialista são simulados, e os horários livres são
+            fictícios.
+          </p>
+          {cortadas && (
+            <p className="mt-1 text-xs font-bold text-black/60">
+              O cenário tem {falas.length} falas do lead; só as primeiras{" "}
+              {MAXIMO_DE_FALAS} vão.
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => void rodar()}
+          disabled={rodando || usadas.length === 0}
+          className={botaoPrincipal}
+        >
+          {rodando ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              A Helô está respondendo…
+            </>
+          ) : (
+            "Rodar com a Helô de verdade"
+          )}
+        </button>
+      </div>
+
+      {usadas.length === 0 && (
+        <p className="text-xs font-medium text-black/55">
+          Este cenário não tem nenhuma fala do lead para mandar.
+        </p>
+      )}
+
+      {erro && (
+        <p
+          role="alert"
+          className="rounded-controle border border-herval-vermelho/30 bg-herval-vermelho/5 px-4 py-3 text-xs font-bold text-herval-vermelho"
+        >
+          {erro}
+        </p>
+      )}
+
+      {rodadas && (
+        <div className="space-y-4 rounded-card bg-black/[0.02] px-4 py-5 md:px-6">
+          {rodadas.map((r) => (
+            <div key={r.indice} className="space-y-2">
+              <Balao
+                mensagem={{ autor: "Lead", texto: r.fala_do_lead }}
+              />
+              <Balao
+                mensagem={{
+                  autor: "IA",
+                  texto: r.resposta_da_helo || "(a Helô não respondeu)",
+                  fonte: "Helô de verdade (teste, nada foi enviado)",
+                }}
+              />
+              {r.ferramentas.length > 0 && (
+                <p className="text-right text-[11px] font-bold text-black/50">
+                  Tentou usar (simulado):{" "}
+                  {r.ferramentas
+                    .map((f) => NOME_DAS_FERRAMENTAS[f] ?? f)
+                    .join(", ")}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
