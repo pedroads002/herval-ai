@@ -14,6 +14,9 @@ with ctx as (
     c.helo_pode_informar_valor, c.politica_de_valores,
     c.tom_predominante, c.informacoes_a_evitar,
     case when (c.usa_roteiro_templates is true) then coalesce(c.observacoes_atendimento, '') || E'\n\n' ||
+      (case when c.roteiro_para_no_horario is true then $r$AGENDA INDISPONÍVEL (esta regra vale MAIS que todo o resto): neste momento você NÃO consulta nem cria horários. O seu roteiro termina no template "MSG 04 Horário". Depois de enviá-lo, não ofereça horários, não chame a agenda, não envie o pitch e não fale em transferência nem em atendente: a equipe continua a conversa e você não precisa avisar o lead. Se a pessoa pedir para marcar antes disso, siga a sequência até o MSG 04 (pule só o que ela já respondeu).
+
+$r$ else '' end) ||
       $r$ROTEIRO DO CRC. Nesta clínica você atende com o roteiro que o CRC já usa e que converte. Estas regras valem MAIS do que "Quando a pessoa aceita um horário" e "Sobre o valor" nas seções acima.
 
 Ferramenta templates_agent: envia ao lead uma mensagem pronta da clínica (texto, áudio e imagem) pelo número do template. Você NÃO reescreve, NÃO resume e NÃO repete o que o template diz. Depois do envio, a ferramenta devolve "resumo_do_que_o_lead_recebeu": use só para saber o que ele já recebeu.
@@ -83,7 +86,8 @@ A avaliação pode ser presencial ou on-line, com o mesmo sinal. Se a pessoa nã
            else '' end
     else c.observacoes_atendimento end as observacoes_atendimento,
     (c.transferencia_para_especialista and not coalesce(c.usa_roteiro_templates, false)) as transferencia_para_especialista, c.whatsapp as clinica_whatsapp,
-    c.usa_roteiro_templates as usa_roteiro_templates, c.avaliacao_sinal_percentual, c.chave_pix, c.pix_favorecido, c.desconto_a_vista_ate_pct,
+    c.usa_roteiro_templates as usa_roteiro_templates, c.roteiro_para_no_horario,
+    (c.roteiro_para_no_horario is true and c.usa_roteiro_templates is true and exists (select 1 from mensagens mh join templates th on th.id = mh.template_id where mh.lead_id = l.id and th.clinica_id = c.id and th.nome ilike '%hor%rio%')) as parou_no_horario, c.avaliacao_sinal_percentual, c.chave_pix, c.pix_favorecido, c.desconto_a_vista_ate_pct,
     e.id as especialidade_id, e.nome as especialidade_nome,
     e.ativa as especialidade_ativa, e.como_abordar_pausada,
     (select count(*) from mensagens m where m.lead_id = l.id) as total_mensagens
@@ -101,6 +105,7 @@ select ctx.*,
        when ctx.modo_atendimento in ('Pausada','Só humano') then false
        when ctx.modo_atendimento = 'Só marketing'
             and coalesce(ctx.lead_origem,'') not in ('Meta Ads','Google Ads') then false
+       when ctx.parou_no_horario then false
        else true end as trava1_ok,
   case when ctx.clinica_id is null then 'lead sem clínica vinculada'
        when ctx.clinica_ativa is not true then 'clínica inativa'
@@ -108,6 +113,7 @@ select ctx.*,
        when ctx.modo_atendimento = 'Só marketing'
             and coalesce(ctx.lead_origem,'') not in ('Meta Ads','Google Ads')
             then 'Só marketing, lead de origem orgânica'
+       when ctx.parou_no_horario then 'roteiro do CRC: a Helô parou depois do MSG 04 Horário, assumir o atendimento'
        else null end as trava1_motivo,
   (ctx.atendimento_delay_minutos is null or ctx.total_mensagens > 0) as trava2_ok,
   (ctx.especialidade_id is null or ctx.especialidade_ativa) as trava3_ok,
